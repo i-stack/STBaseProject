@@ -149,9 +149,7 @@ open class STBaseViewModel: NSObject {
     private var pendingLoadingFailure: STBaseError?
 
     deinit {
-        #if DEBUG
         STLog("[STBaseViewModel] deinit: \(String(describing: type(of: self)))", level: .debug)
-        #endif
     }
 
     override public init() {
