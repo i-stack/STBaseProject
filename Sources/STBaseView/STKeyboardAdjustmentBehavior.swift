@@ -10,11 +10,8 @@ import UIKit
 final class STKeyboardAdjustmentBehavior {
 
     weak var hostView: UIView?
-    /// 用闭包而不是直接持有实例：`STBaseView.scrollView` 是 `open` 的，子类可能重写该 getter
-    /// 在不同时机返回不同实例，这里每次都要取"当前"值，不能在 start() 时固定快照一份。
     var scrollViewProvider: () -> UIScrollView? = { nil }
     var isActive: () -> Bool = { false }
-    /// 是否启用键盘 contentInset 自动调整（默认 true）
     var isEnabled: Bool = true
 
     private var tokens: [NSObjectProtocol] = []
@@ -78,8 +75,6 @@ final class STKeyboardAdjustmentBehavior {
             }
             return
         }
-
-        // 首次响应键盘前保存基准 inset（一次键盘周期内捕获，隐藏后清空）
         if self.baseContentInset == nil {
             self.baseContentInset = scrollView.contentInset
         }
@@ -92,12 +87,10 @@ final class STKeyboardAdjustmentBehavior {
         let baseContent = self.baseContentInset ?? scrollView.contentInset
         var verticalIndicator = self.baseVerticalIndicatorInsets ?? scrollView.verticalScrollIndicatorInsets
         var horizontalIndicator = self.baseHorizontalIndicatorInsets ?? scrollView.horizontalScrollIndicatorInsets
-
         let keyboardFrame = (userInfo[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
         let converted = hostView.convert(keyboardFrame, from: nil)
         let overlay = appearing ? max(0, hostView.bounds.maxY - converted.minY) : 0
         let delta = max(0, overlay - baseContent.bottom)
-
         var contentInset = baseContent
         contentInset.bottom = baseContent.bottom + delta
         verticalIndicator.bottom += delta
@@ -106,7 +99,6 @@ final class STKeyboardAdjustmentBehavior {
         let duration = (userInfo[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber)?.doubleValue ?? 0
         let curveRaw = (userInfo[UIResponder.keyboardAnimationCurveUserInfoKey] as? NSNumber)?.uintValue ?? UInt(UIView.AnimationCurve.easeInOut.rawValue)
         let options = UIView.AnimationOptions(rawValue: curveRaw << 16)
-
         UIView.animate(withDuration: duration, delay: 0, options: options) {
             scrollView.contentInset = contentInset
             scrollView.verticalScrollIndicatorInsets = verticalIndicator

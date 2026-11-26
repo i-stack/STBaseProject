@@ -50,13 +50,9 @@ public final class STRefreshHeaderView: UIView {
 
     private weak var attachedScrollView: UIScrollView?
     private var offsetToken: NSKeyValueObservation?
-    // adjustedContentInset.top（含 safeArea）作为基准，避免 safeArea 场景下 offset 计算偏差
     private var originalInsetTop: CGFloat = 0
     private var hasRecordedOriginalInset = false
-    /// 防止 setEffectiveInsetTop 写入 contentInset 后回调 KVO 再次进入计算循环。
     private var isAdjustingInset = false
-
-    /// 是否启用下拉刷新（默认 true）。设为 false 时忽略所有用户手势，但程序化触发仍有效。
     public var isEnabled: Bool = true
 
     public init(content: STRefreshContent = .animation) {
@@ -78,7 +74,6 @@ public final class STRefreshHeaderView: UIView {
         self.frame = CGRect(x: 0, y: -self.height, width: scrollView.bounds.width, height: self.height)
         self.autoresizingMask = [.flexibleWidth]
         scrollView.addSubview(self)
-        // attach 时立即记录基准 inset，避免在第一次 KVO 之前调用 endLoading/setEffectiveInsetTop 拿到 0
         self.originalInsetTop = scrollView.adjustedContentInset.top
         self.hasRecordedOriginalInset = true
         self.offsetToken = scrollView.observe(\.contentOffset, options: [.new]) { [weak self] sv, _ in
@@ -86,16 +81,12 @@ public final class STRefreshHeaderView: UIView {
         }
     }
 
-    /// 由宿主（STBaseView）在 safeAreaInsetsDidChange 后调用，重新校准 originalInsetTop。
     public func safeAreaInsetsDidChangeFromHost() {
         guard let sv = self.attachedScrollView else { return }
-        // 当前刷新中（已经把 +height 注入了 inset）则需要扣除 height 才是真实的"原始"基准
         self.originalInsetTop = sv.adjustedContentInset.top - self.injectedInsetTop
         self.hasRecordedOriginalInset = true
     }
 
-    /// 当前 header 额外注入到 scrollView.contentInset.top 的增量（refreshing 时为 height，否则 0）。
-    /// 宿主在 `safeAreaInsetsDidChange` 中合成基础 inset 时需要感知该增量以避免抹掉刷新占位。
     public var injectedInsetTop: CGFloat {
         return (self.state == .refreshing) ? self.height : 0
     }
@@ -106,7 +97,6 @@ public final class STRefreshHeaderView: UIView {
         UIView.animate(withDuration: 0.3, animations: { [weak self] in
             guard let self = self, let sv = self.attachedScrollView else { return }
             self.setEffectiveInsetTop(self.originalInsetTop, on: sv)
-            // resetInset 已在刷新期间持续收缩 inset；此处仅在用户仍处于顶部区域时对齐 offset
             if sv.contentOffset.y <= -self.originalInsetTop {
                 sv.contentOffset = CGPoint(x: sv.contentOffset.x, y: -self.originalInsetTop)
             }
@@ -180,14 +170,11 @@ public final class STRefreshHeaderView: UIView {
     }
 
     private func handleContentOffsetChange(_ scrollView: UIScrollView) {
-        // 防止 setEffectiveInsetTop 写入 contentInset 触发的二次 KVO 进入计算循环
         guard !self.isAdjustingInset else { return }
         if !self.hasRecordedOriginalInset {
-            // 使用 adjustedContentInset 捕获含 safeArea 的真实顶部基准
             self.originalInsetTop = scrollView.adjustedContentInset.top
             self.hasRecordedOriginalInset = true
         }
-        // 刷新期间：持续用当前 offset 反算并同步 inset，保证 endRefreshing 时位置连续
         if self.state == .refreshing {
             self.resetInset(scrollView: scrollView)
             return
@@ -226,7 +213,6 @@ public final class STRefreshHeaderView: UIView {
     /// 使 endRefreshing 时无需强制修改 offset 也能平滑复原。
     private func resetInset(scrollView: UIScrollView) {
         let offsetY = scrollView.contentOffset.y
-        // 将有效 insetTop 钳制在 [originalInsetTop, originalInsetTop + height]
         var insetT = max(-offsetY, self.originalInsetTop)
         insetT = min(insetT, self.originalInsetTop + self.height)
         guard abs(scrollView.adjustedContentInset.top - insetT) > 0.001 else { return }
@@ -377,7 +363,6 @@ public final class STRefreshHeaderView: UIView {
 // MARK: - STLoadMoreFooterView
 /// 上拉加载更多 Footer View（高度 44pt）
 public final class STLoadMoreFooterView: UIView {
-
     public let height: CGFloat = 44
     private enum State { case idle, loading, noMore }
     private var state: State = .idle { didSet { guard state != oldValue else { return }; applyState() } }
@@ -386,16 +371,11 @@ public final class STLoadMoreFooterView: UIView {
     private weak var attachedScrollView: UIScrollView?
     private var offsetToken: NSKeyValueObservation?
     private var contentSizeToken: NSKeyValueObservation?
-    // adjustedContentInset.bottom（含 safeArea）作为基准
     private var originalInsetBottom: CGFloat = 0
     private var hasRecordedOriginalInset = false
-    // beginLoading 时实际增加的 insetBottom 差值，结束时用于精确还原
     private var lastBottomDelta: CGFloat = 0
-    /// 防止 setEffectiveInsetBottom 写入 contentInset 后 KVO 再次进入计算循环。
     private var isAdjustingInset = false
-    /// 是否启用上拉加载更多（默认 true）。
     public var isEnabled: Bool = true
-    /// 自动加载触发的距离阈值（contentSize.bottom 之上多少点开始触发，默认 20）。
     public var triggerThreshold: CGFloat = 20
 
     public init(content: STLoadMoreContent = .animation) {
@@ -419,7 +399,6 @@ public final class STLoadMoreFooterView: UIView {
         frame = CGRect(x: 0, y: footerY, width: scrollView.bounds.width, height: height)
         autoresizingMask = [.flexibleWidth]
         scrollView.addSubview(self)
-        // attach 时立即记录基准，避免后续 endLoading 在第一次 KVO 之前调用拿到 0。
         self.originalInsetBottom = scrollView.adjustedContentInset.bottom
         self.hasRecordedOriginalInset = true
         self.offsetToken = scrollView.observe(\.contentOffset, options: [.new]) { [weak self] sv, _ in
@@ -459,9 +438,7 @@ public final class STLoadMoreFooterView: UIView {
         case .exhausted:
             self.state = .noMore
             if let sv = self.attachedScrollView {
-                // noMore 时保持 footer 可见
                 self.setEffectiveInsetBottom(self.originalInsetBottom + self.height, on: sv)
-                // 同时确保 footer view 紧贴 contentSize 之后，让用户能看到 noMore 文案
                 self.repositionFooter(in: sv)
             }
         }
@@ -517,7 +494,6 @@ public final class STLoadMoreFooterView: UIView {
     }
 
     private func handleContentOffsetChange(_ scrollView: UIScrollView) {
-        // 防止 setEffectiveInsetBottom 写入 contentInset 触发的二次 KVO 进入计算循环
         guard !self.isAdjustingInset else { return }
         if !self.hasRecordedOriginalInset {
             self.originalInsetBottom = scrollView.adjustedContentInset.bottom
@@ -526,7 +502,6 @@ public final class STLoadMoreFooterView: UIView {
         guard self.state == .idle, self.isEnabled else { return }
         let contentH = scrollView.contentSize.height
         guard contentH > scrollView.bounds.height else { return }
-        // 仅在用户真实滚动时触发，避免初次 attach 或外部 setContentOffset 导致的"伪触发"
         guard scrollView.isDragging || scrollView.isDecelerating else { return }
         let bottomEdge = scrollView.contentOffset.y + scrollView.bounds.height
         let triggerPoint = contentH + self.originalInsetBottom - self.triggerThreshold
@@ -538,7 +513,6 @@ public final class STLoadMoreFooterView: UIView {
     private func beginLoading(scrollView: UIScrollView) {
         self.state = .loading
         let targetBottom = self.originalInsetBottom + self.height
-        // 记录本次实际增加的差值（外部可能已修改过 inset），还原时只减去这段 delta
         self.lastBottomDelta = targetBottom - scrollView.adjustedContentInset.bottom
         self.setEffectiveInsetBottom(targetBottom, on: scrollView)
         self.action?()
@@ -549,7 +523,6 @@ public final class STLoadMoreFooterView: UIView {
         frame = CGRect(x: frame.origin.x, y: footerY, width: frame.width, height: self.height)
     }
 
-    /// 将"有效底部 inset（含 safeArea）"设为 value；写入 contentInset 时自动扣除 safeArea 贡献。
     private func setEffectiveInsetBottom(_ value: CGFloat, on sv: UIScrollView) {
         self.isAdjustingInset = true
         defer { self.isAdjustingInset = false }
