@@ -9,10 +9,7 @@ import UIKit
 
 /// SDK 屏幕方向相关错误
 public enum STOrientationError: Error, LocalizedError {
-    /// 当前没有可用（已连接/前台活跃）的 UIWindowScene，无法请求几何更新。
-    /// 常见于 `didFinishLaunching` 或 Scene 尚未连接时。
     case windowSceneUnavailable
-    /// 系统拒绝几何更新请求。
     case geometryUpdateFailed(Error)
 
     public var errorDescription: String? {
@@ -33,7 +30,6 @@ public final class STOrientationManager {
     public private(set) var defaultInterfaceOrientations: UIInterfaceOrientationMask = .portrait
 
     /// 宿主 App 在 `application(_:supportedInterfaceOrientationsFor:)` 中应返回此值，
-    /// 使系统旋转范围与 SDK 当前方向保持一致。
     public var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         if let provider = self.orientationMaskProvider {
             return provider()
