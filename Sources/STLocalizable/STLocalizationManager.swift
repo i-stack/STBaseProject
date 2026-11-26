@@ -7,13 +7,11 @@
 
 import UIKit
 
-// MARK: - 内部常量
 private enum STLocalizationConstant {
     static let userDefaultsKey    = "App_Language_Switch_Key"
     static let notificationName   = "Language_Change_Notification"
 }
 
-// 作为 associated object 的唯一地址键
 private var st_customBundleKey: UInt8 = 0
 
 // MARK: - 支持的语言
@@ -31,7 +29,6 @@ public struct STSupportedLanguage {
     }
 
     /// 扫描 main bundle 中所有 .lproj 目录，返回可用语言列表。
-    /// 每次调用均含文件 I/O，调用方应在适当时机缓存结果。
     public static func getAvailableLanguages() -> [STSupportedLanguage] {
         guard let resourcePath = Bundle.main.resourcePath else { return [] }
         do {
@@ -52,7 +49,6 @@ public struct STSupportedLanguage {
 // 使所有途径（包括 NSLocalizedString）在 Bundle.main 上自动走自定义语言包。
 // 替换仅执行一次，由 static let 懒加载保证。
 private extension Bundle {
-
     static let st_installSwizzle: Void = {
         guard
             let original = class_getInstanceMethod(Bundle.self, #selector(Bundle.localizedString(forKey:value:table:))),
@@ -62,7 +58,6 @@ private extension Bundle {
     }()
 
     /// 替换后此 selector 的实现指向原始 localizedString；
-    /// 在内部调用 self.st_patched_localizedString 即调用原始实现，不会递归。
     @objc func st_patched_localizedString(forKey key: String, value: String?, table tableName: String?) -> String {
         guard self === Bundle.main,
               let customBundle = objc_getAssociatedObject(Bundle.main, &st_customBundleKey) as? Bundle else {
@@ -74,8 +69,6 @@ private extension Bundle {
 
 // MARK: - Bundle 语言管理
 public extension Bundle {
-
-    /// 当前生效的自定义语言包，nil 表示跟随系统。模块内可写，外部只读。
     internal static var customLanguageBundle: Bundle? {
         get { objc_getAssociatedObject(Bundle.main, &st_customBundleKey) as? Bundle }
         set { objc_setAssociatedObject(Bundle.main, &st_customBundleKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
