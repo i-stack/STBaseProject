@@ -36,7 +36,8 @@ public struct STBootstrapContext: Sendable {
 ///
 /// 生命周期由 `STBootstrap` 驱动，分两阶段：
 /// 1. `registerServices(in:)`：同步注册依赖，此时应只做容器写入；
-/// 2. `start(context:)`：异步启动，按 `priority` 升序依次执行，可在此访问已注册的依赖。
+/// 2. `start(context:container:)`：异步启动，按 `priority` 升序依次执行，
+///    可在此解析前序模块注册的依赖。
 ///
 /// 启动失败时 `stop()` 会被逆序调用，用于释放已占用的资源。
 public protocol STModule {
@@ -51,7 +52,7 @@ public protocol STModule {
     func registerServices(in container: STContainer)
 
     /// 启动模块。
-    func start(context: STBootstrapContext) async throws
+    func start(context: STBootstrapContext, container: STContainer) async throws
 
     /// 停止模块，默认无操作。
     func stop()
@@ -65,7 +66,7 @@ public extension STModule {
 
     func registerServices(in container: STContainer) {}
 
-    func start(context: STBootstrapContext) async throws {}
+    func start(context: STBootstrapContext, container: STContainer) async throws {}
 
     func stop() {}
 }

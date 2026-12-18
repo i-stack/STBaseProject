@@ -4,7 +4,7 @@
 //
 
 import XCTest
-@testable import STCore
+@testable import STBaseProject
 
 final class STErrorTests: XCTestCase {
 

@@ -85,14 +85,21 @@ final class STRouterTests: XCTestCase {
         XCTAssertEqual(unhandled?.path, "/missing")
     }
 
-    func testOpenMatchedRouteReturnsTrue() throws {
+    func testOpenMatchedPushWithoutNavigationControllerReturnsFalse() throws {
         try router.register("/profile") { _ in UIViewController() }
 
-        XCTAssertTrue(router.open("/profile"))
+        XCTAssertTrue(router.canOpen("/profile"))
+        XCTAssertFalse(router.open("/profile"))
+    }
+
+    func testOpenRootWithDetachedSourceReturnsFalse() throws {
+        try router.register("/profile", transition: .root) { _ in UIViewController() }
+
+        XCTAssertFalse(router.open("/profile", from: UIViewController()))
     }
 
     func testOpenPushesOntoNavigationStack() throws {
-        let navigationController = UINavigationController()
+        let navigationController = UINavigationController(rootViewController: UIViewController())
         router.rootViewControllerProvider = { navigationController }
         try router.register("/profile") { _ in UIViewController() }
 
@@ -135,7 +142,7 @@ final class STRouterTests: XCTestCase {
     }
 
     func testPopReturnsToRoot() throws {
-        let navigationController = UINavigationController()
+        let navigationController = UINavigationController(rootViewController: UIViewController())
         router.rootViewControllerProvider = { navigationController }
         try router.register("/profile") { _ in UIViewController() }
 

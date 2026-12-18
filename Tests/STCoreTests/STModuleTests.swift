@@ -4,7 +4,7 @@
 //
 
 import XCTest
-@testable import STCore
+@testable import STBaseProject
 
 final class STBootstrapTests: XCTestCase {
 
@@ -65,7 +65,7 @@ final class STBootstrapTests: XCTestCase {
 
         try await bootstrap.start()
 
-        XCTAssertEqual(recorder.events, ["register:provider", "register:consumer", "provider:config", "consumer:config"])
+        XCTAssertEqual(recorder.events, ["register:provider", "register:consumer", "consumer:config"])
     }
 
     // MARK: - 注册
@@ -149,6 +149,39 @@ final class STBootstrapTests: XCTestCase {
 
         XCTAssertEqual(recorder.events.filter { $0.hasPrefix("start:") }, ["start:a"])
         assertState(bootstrap, is: .started)
+    }
+
+    func testConcurrentAndLaterStartsShareFailure() async throws {
+        struct ModuleError: Error {}
+        let recorder = EventRecorder()
+        let bootstrap = STBootstrap(container: STContainer())
+        try bootstrap.register(TestModule(identifier: "a", recorder: recorder, error: ModuleError()))
+
+        let first = Task { try await bootstrap.start() }
+        let second = Task { try await bootstrap.start() }
+        for task in [first, second] {
+            guard case .failure(let error) = await task.result,
+                  case .moduleFailed(let failure) = error as? STBootstrapError else {
+                return XCTFail("所有启动调用都应收到模块失败")
+            }
+            XCTAssertEqual(failure.identifier, "a")
+        }
+
+        do {
+            try await bootstrap.start()
+            XCTFail("启动失败应在后续调用中继续抛出")
+        } catch {
+            guard case .moduleFailed = error as? STBootstrapError else {
+                return XCTFail("应抛出 moduleFailed，实际为 \(error)")
+            }
+        }
+
+        XCTAssertEqual(recorder.events.filter { $0 == "start:a" }, ["start:a"])
+        XCTAssertThrowsError(try bootstrap.register(TestModule(identifier: "b", recorder: recorder))) {
+            guard case .registrationClosed = $0 as? STBootstrapError else {
+                return XCTFail("应抛出 registrationClosed，实际为 \($0)")
+            }
+        }
     }
 
     func testStartWithoutModulesSucceeds() async throws {

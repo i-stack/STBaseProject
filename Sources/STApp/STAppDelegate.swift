@@ -2,9 +2,10 @@
 //  STAppDelegate.swift
 //  STBaseProject
 //
+//  Created by 寒江孤影 on 2025/9/8.
+//
 
 import UIKit
-import STCore
 
 /// App 级生命周期基类。
 ///
@@ -16,10 +17,12 @@ import STCore
 ///
 /// ```swift
 /// final class AppDelegate: STAppDelegate {
+///     private let analyticsObserver = AnalyticsObserver()
+///
 ///     override init() {
 ///         super.init()
 ///         try? bootstrap.register(NetworkModule())
-///         observers.add(AnalyticsObserver())
+///         observers.add(analyticsObserver)
 ///     }
 ///
 ///     override func application(_ application: UIApplication,
@@ -104,8 +107,6 @@ open class STAppDelegate: UIResponder, UIApplicationDelegate {
     ) {
         observers.forEach { $0.application(application, didFailToRegisterForRemoteNotificationsWithError: error) }
     }
-
-    // MARK: - 私有
 
     private func startBootstrap() {
         Task { [weak self] in

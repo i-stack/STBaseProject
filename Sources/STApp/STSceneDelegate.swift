@@ -2,6 +2,8 @@
 //  STSceneDelegate.swift
 //  STBaseProject
 //
+//  Created by 寒江孤影 on 2025/9/8.
+//
 
 import UIKit
 
@@ -20,8 +22,6 @@ open class STSceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     /// 主窗口。
     public var window: UIWindow?
-
-    // MARK: - UIWindowSceneDelegate
 
     open func scene(
         _ scene: UIScene,
@@ -81,8 +81,6 @@ open class STSceneDelegate: UIResponder, UIWindowSceneDelegate {
             $0.scene(scene, didFailToContinueUserActivityWithType: activityType, error: error)
         }
     }
-
-    // MARK: - 创建
 
     /// 创建主窗口；默认使用 `windowScene` 初始化，子类可覆盖。
     open func makeWindow(for windowScene: UIWindowScene) -> UIWindow {

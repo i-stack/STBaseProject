@@ -22,6 +22,8 @@ public enum STBootstrapError: Error, LocalizedError {
 
     /// 模块标识重复。
     case duplicateModule(String)
+    /// 模块启动已开始，注册已关闭。
+    case registrationClosed
     /// 单个模块启动失败（failFast 策略）。
     case moduleFailed(STModuleFailure)
     /// 多个模块启动失败（continue 策略）。
@@ -31,6 +33,8 @@ public enum STBootstrapError: Error, LocalizedError {
         switch self {
         case .duplicateModule(let identifier):
             return "模块标识重复: \(identifier)"
+        case .registrationClosed:
+            return "模块启动已开始，无法继续注册"
         case .moduleFailed(let failure):
             return "模块启动失败: \(failure.identifier) - \(failure.message)"
         case .modulesFailed(let failures):
@@ -48,6 +52,7 @@ extension STBootstrapError: STErrorConvertible {
         case .duplicateModule:  code = 0
         case .moduleFailed:     code = 1
         case .modulesFailed:    code = 2
+        case .registrationClosed: code = 3
         }
         return STError(
             domain: .module,

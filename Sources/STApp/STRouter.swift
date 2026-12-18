@@ -2,12 +2,12 @@
 //  STRouter.swift
 //  STBaseProject
 //
+//  Created by 寒江孤影 on 2025/9/8.
+//
 
 import SwiftUI
 import UIKit
-import STCore
 
-/// 路由错误。
 public enum STRouterError: Error, LocalizedError {
 
     /// 模式非法（如通配符不在末段、参数名为空）。
@@ -53,7 +53,6 @@ extension STRouterError: STErrorConvertible {
 @MainActor
 public final class STRouter {
 
-    /// 路由跳转方式。
     public enum Transition {
 
         /// 压入当前导航栈。
@@ -67,10 +66,9 @@ public final class STRouter {
     }
 
     private struct Registration {
-
         let pattern: STRoutePattern
         let transition: Transition
-        let factory: (STRouteContext) -> UIViewController
+        let factory: @MainActor (STRouteContext) -> UIViewController
     }
 
     public static let shared = STRouter()
@@ -98,7 +96,7 @@ public final class STRouter {
     public func register(
         _ pattern: String,
         transition: Transition = .push,
-        factory: @escaping (STRouteContext) -> UIViewController
+        factory: @escaping @MainActor (STRouteContext) -> UIViewController
     ) throws {
         guard let routePattern = STRoutePattern(pattern) else {
             throw STRouterError.invalidPattern(pattern)
@@ -154,7 +152,7 @@ public final class STRouter {
 
     /// 以路径或 URL 打开路由。
     ///
-    /// - Returns: 是否命中并执行了跳转。
+    /// - Returns: 是否命中并发起了导航。
     @discardableResult
     public func open(_ target: String, from source: UIViewController? = nil, animated: Bool = true) -> Bool {
         guard let parsed = STRouteTarget(target) else { return false }
@@ -162,15 +160,19 @@ public final class STRouter {
         for registration in registrations {
             guard let parameters = registration.pattern.match(path: parsed.path) else { continue }
             let context = STRouteContext(target: parsed, pathParameters: parameters)
-            let viewController = registration.factory(context)
-
             switch registration.transition {
             case .push:
-                push(viewController, from: source, animated: animated)
+                guard let navigationController = navigationController(from: source) else { return false }
+                navigationController.pushViewController(registration.factory(context), animated: animated)
             case .present:
-                present(viewController, from: source, animated: animated)
+                guard let presenter = resolveSource(source),
+                      presenter.viewIfLoaded?.window != nil,
+                      presenter.presentedViewController == nil,
+                      !presenter.isBeingDismissed else { return false }
+                present(registration.factory(context), from: presenter, animated: animated)
             case .root:
-                setRoot(viewController, source: source)
+                guard let window = routingWindow(from: source) else { return false }
+                window.rootViewController = registration.factory(context)
             }
             return true
         }
@@ -222,10 +224,11 @@ public final class STRouter {
 
     // MARK: - 私有
 
-    /// 替换窗口根控制器。
-    private func setRoot(_ viewController: UIViewController, source: UIViewController?) {
-        guard let window = (source ?? resolveSource(source))?.view.window ?? STRouter.keyWindow() else { return }
-        window.rootViewController = viewController
+    private func routingWindow(from source: UIViewController?) -> UIWindow? {
+        if let source {
+            return source.viewIfLoaded?.window
+        }
+        return resolveSource(nil)?.viewIfLoaded?.window ?? STRouter.keyWindow()
     }
 
     /// 未指定来源时，从顶层视图控制器开始。
@@ -272,8 +275,6 @@ public final class STRouter {
         }
         return current
     }
-
-    // MARK: - 窗口
 
     private static func currentRootViewController() -> UIViewController? {
         keyWindow()?.rootViewController

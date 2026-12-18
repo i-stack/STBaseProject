@@ -38,6 +38,7 @@ public final class STBootstrap: @unchecked Sendable {
     private let lock = NSRecursiveLock()
     private var modules: [any STModule] = []
     private var currentState: State = .idle
+    private var startup: Task<Void, Error>?
 
     public init(container: STContainer = .shared, failurePolicy: FailurePolicy = .failFast) {
         self.container = container
@@ -63,6 +64,7 @@ public final class STBootstrap: @unchecked Sendable {
     public func register(_ module: any STModule) throws {
         lock.lock()
         defer { lock.unlock() }
+        guard currentState == .idle else { throw STBootstrapError.registrationClosed }
         guard !modules.contains(where: { $0.identifier == module.identifier }) else {
             throw STBootstrapError.duplicateModule(module.identifier)
         }
@@ -71,22 +73,29 @@ public final class STBootstrap: @unchecked Sendable {
 
     // MARK: - 启动
 
-    /// 启动全部模块。重复调用无副作用。
+    /// 启动全部模块。所有调用共享首次启动的结果，包括失败。
     public func start(context: STBootstrapContext = STBootstrapContext()) async throws {
-        lock.lock()
-        let pending = modules
-        let canStart = currentState == .idle
-        if canStart { currentState = .starting }
-        lock.unlock()
+        let task = lock.withLock {
+            if let startup { return startup }
+            let pending = modules
+            currentState = .starting
+            let task = Task {
+                try await self.startModules(pending, context: context)
+            }
+            startup = task
+            return task
+        }
+        try await task.value
+    }
 
-        guard canStart else { return }
+    private func startModules(_ pending: [any STModule], context: STBootstrapContext) async throws {
 
         let ordered = pending.enumerated()
             .sorted { ($0.element.priority, $0.offset) < ($1.element.priority, $1.offset) }
             .map(\.element)
 
-        // 阶段一：依赖注册（同步，全部模块先于任何启动）。
-        for module in ordered {
+        // 阶段一：依赖注册（同步，按注册顺序，全部先于任何启动）。
+        for module in pending {
             module.registerServices(in: container)
         }
 
@@ -96,7 +105,7 @@ public final class STBootstrap: @unchecked Sendable {
 
         for module in ordered {
             do {
-                try await module.start(context: context)
+                try await module.start(context: context, container: container)
                 started.append(module)
             } catch {
                 failures.append(
@@ -104,17 +113,17 @@ public final class STBootstrap: @unchecked Sendable {
                 )
                 if policy == .failFast {
                     stopInReverse(started)
-                    lock.lock()
-                    currentState = .failed
-                    lock.unlock()
+                    lock.withLock {
+                        currentState = .failed
+                    }
                     throw STBootstrapError.moduleFailed(failures[0])
                 }
             }
         }
 
-        lock.lock()
-        currentState = failures.isEmpty ? .started : .failed
-        lock.unlock()
+        lock.withLock {
+            currentState = failures.isEmpty ? .started : .failed
+        }
 
         if !failures.isEmpty {
             throw STBootstrapError.modulesFailed(failures)

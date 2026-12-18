@@ -2,6 +2,8 @@
 //  STSceneLifecycleObserver.swift
 //  STBaseProject
 //
+//  Created by 寒江孤影 on 2025/9/8.
+//
 
 import UIKit
 

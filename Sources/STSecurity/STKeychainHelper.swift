@@ -5,7 +5,6 @@
 //  Created by 寒江孤影 on 2022/1/15.
 //
 
-import LocalAuthentication
 import Security
 import UIKit
 
@@ -15,12 +14,7 @@ public enum STKeychainAccessControl {
     case afterFirstUnlock
     case afterFirstUnlockThisDeviceOnly
     case whenPasscodeSetThisDeviceOnly
-    case biometricAny
-    case biometricCurrentSet
-    case devicePasscode
     case applicationPassword
-    case biometricAnyOrDevicePasscode
-    case biometricCurrentSetOrDevicePasscode
     
     var secAccessControl: SecAccessControl? {
         var flags: SecAccessControlCreateFlags = []
@@ -42,24 +36,9 @@ public enum STKeychainAccessControl {
         case .whenPasscodeSetThisDeviceOnly:
             accessible = kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly
             flags = []
-        case .biometricAny:
-            accessible = kSecAttrAccessibleWhenUnlocked
-            flags = .biometryAny
-        case .biometricCurrentSet:
-            accessible = kSecAttrAccessibleWhenUnlocked
-            flags = .biometryCurrentSet
-        case .devicePasscode:
-            accessible = kSecAttrAccessibleWhenUnlocked
-            flags = .devicePasscode
         case .applicationPassword:
             accessible = kSecAttrAccessibleWhenUnlocked
             flags = .applicationPassword
-        case .biometricAnyOrDevicePasscode:
-            accessible = kSecAttrAccessibleWhenUnlocked
-            flags = [.biometryAny, .or, .devicePasscode]
-        case .biometricCurrentSetOrDevicePasscode:
-            accessible = kSecAttrAccessibleWhenUnlocked
-            flags = [.biometryCurrentSet, .or, .devicePasscode]
         }
         
         return SecAccessControlCreateWithFlags(
@@ -185,27 +164,12 @@ public enum STKeychainHelper {
     /// - Returns: 数据，如果不存在返回 nil
     /// - Throws: STKeychainError
     public static func st_loadData(_ key: String,
-                                   accessControl: STKeychainAccessControl? = nil,
-                                   authenticationContext: LAContext? = nil,
-                                   authenticationPrompt: String? = nil) throws -> Data? {
+                                   accessControl: STKeychainAccessControl? = nil) throws -> Data? {
         var query = st_baseQuery(for: key)
         query[kSecReturnData as String] = kCFBooleanTrue!
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         if let accessControl = accessControl {
             query[kSecAttrAccessControl as String] = accessControl.secAccessControl
-        }
-        if let authenticationContext {
-            query[kSecUseAuthenticationContext as String] = authenticationContext
-        }
-        if let authenticationPrompt, !authenticationPrompt.isEmpty {
-            let context: LAContext
-            if let authenticationContext {
-                context = authenticationContext
-            } else {
-                context = LAContext()
-                query[kSecUseAuthenticationContext as String] = context
-            }
-            context.localizedReason = authenticationPrompt
         }
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
@@ -374,52 +338,6 @@ public enum STKeychainHelper {
         return items.compactMap { $0[kSecAttrAccount as String] as? String }
     }
         
-    /// 检查生物识别是否可用
-    /// - Returns: 是否可用
-    public static func st_isBiometricAvailable() -> Bool {
-        let context = LAContext()
-        var error: NSError?
-        return context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
-    }
-    
-    /// 检查生物识别类型
-    /// - Returns: 生物识别类型
-    public static func st_getBiometricType() -> LABiometryType {
-        let context = LAContext()
-        var error: NSError?
-        if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
-            return context.biometryType
-        }
-        return .none
-    }
-    
-    /// 使用生物识别保存数据到 Keychain（保存时无需生物识别提示，提示仅在读取时出现）
-    public static func st_saveWithBiometric(_ key: String, data: Data) throws {
-        guard st_isBiometricAvailable() else {
-            throw STKeychainError.biometricNotAvailable
-        }
-        try st_saveData(key, data: data, accessControl: .biometricCurrentSet)
-    }
-    
-    /// 使用生物识别从 Keychain 加载数据
-    /// - Parameters:
-    ///   - key: 键名
-    ///   - reason: 生物识别提示原因
-    /// - Returns: 数据
-    /// - Throws: STKeychainError
-    public static func st_loadWithBiometric(_ key: String, reason: String = "使用生物识别访问您的数据") throws -> Data? {
-        guard st_isBiometricAvailable() else {
-            throw STKeychainError.biometricNotAvailable
-        }
-        let context = LAContext()
-        return try st_loadData(
-            key,
-            accessControl: .biometricCurrentSet,
-            authenticationContext: context,
-            authenticationPrompt: reason
-        )
-    }
-    
     // MARK: - 工具方法
     
     /// 清空所有 Keychain 项目

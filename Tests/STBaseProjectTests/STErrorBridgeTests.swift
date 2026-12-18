@@ -39,7 +39,8 @@ final class STErrorBridgeTests: XCTestCase {
         XCTAssertEqual(STHTTPError.serverError(500).stError.code, 4)
         XCTAssertEqual(STHTTPError.timeout.stError.code, 5)
         XCTAssertEqual(STHTTPError.cancelled.stError.code, 6)
-        for error: STHTTPError in [.invalidURL, .noData, .decodingError, .serverError(500), .timeout, .cancelled] {
+        let all: [STHTTPError] = [.invalidURL, .noData, .decodingError, .serverError(500), .timeout, .cancelled]
+        for error in all {
             XCTAssertEqual(error.stError.domain, .networkHTTP)
         }
     }
@@ -80,12 +81,13 @@ final class STErrorBridgeTests: XCTestCase {
         XCTAssertEqual(STWebSocketError.encodingFailed.stError.code, 5)
         XCTAssertFalse(STWebSocketError.encodingFailed.stError.isRetryable)
 
-        for error: STWebSocketError in [
+        let all: [STWebSocketError] = [
             .invalidURL, .notConnected,
             .sendFailed(underlying: URLError(.unknown)),
             .receiveFailed(underlying: URLError(.unknown)),
             .heartbeatTimeout, .encodingFailed
-        ] {
+        ]
+        for error in all {
             XCTAssertEqual(error.stError.domain, .networkWebSocket)
             XCTAssertFalse(error.stError.message.isEmpty)
         }
@@ -106,10 +108,10 @@ final class STErrorBridgeTests: XCTestCase {
     }
 
     func testCountdownTimerErrorMapping() {
-        typealias Error = STCountdownTimer.STCountdownTimerError
-        XCTAssertEqual(Error.timerAlreadyRunning.stError.domain, .timer)
-        XCTAssertEqual(Error.timerAlreadyRunning.stError.code, 0)
-        XCTAssertEqual(Error.systemInterruption.stError.code, 3)
+        typealias CountdownError = STCountdownTimer.STCountdownTimerError
+        XCTAssertEqual(CountdownError.timerAlreadyRunning.stError.domain, .timer)
+        XCTAssertEqual(CountdownError.timerAlreadyRunning.stError.code, 0)
+        XCTAssertEqual(CountdownError.systemInterruption.stError.code, 3)
     }
 
     func testOrientationErrorMapping() {

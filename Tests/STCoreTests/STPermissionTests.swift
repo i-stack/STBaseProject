@@ -5,7 +5,7 @@
 
 import Foundation
 import Testing
-@testable import STCore
+@testable import STBaseProject
 
 // MARK: - 状态
 

@@ -64,6 +64,14 @@ public extension STErrorDomain {
     static let config: STErrorDomain = "config"
     /// 屏幕方向。
     static let configOrientation: STErrorDomain = "config.orientation"
+    /// 依赖注入容器。
+    static let container: STErrorDomain = "container"
+    /// 模块启动编排。
+    static let module: STErrorDomain = "module"
+    /// 路由。
+    static let router: STErrorDomain = "router"
+    /// 系统权限。
+    static let permission: STErrorDomain = "permission"
 
     // MARK: - 业务语义
 

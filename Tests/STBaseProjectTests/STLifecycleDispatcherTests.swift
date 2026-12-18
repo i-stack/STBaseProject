@@ -79,6 +79,30 @@ final class STLifecycleDispatcherTests: XCTestCase {
         dispatcher.remove(first)
         XCTAssertEqual(dispatcher.count, 1)
     }
+
+    func testForEachAllowsObserverMutationFromCallback() {
+        let dispatcher = STLifecycleDispatcher<EventSink>()
+        let first = EventSink(name: "first")
+        let second = EventSink(name: "second")
+        let third = EventSink(name: "third")
+        dispatcher.add(first)
+        dispatcher.add(second)
+
+        var firstPass: [String] = []
+        dispatcher.forEach { observer in
+            firstPass.append(observer.name)
+            if observer === first {
+                dispatcher.remove(second)
+                dispatcher.add(third)
+            }
+        }
+
+        var secondPass: [String] = []
+        dispatcher.forEach { secondPass.append($0.name) }
+
+        XCTAssertEqual(firstPass, ["first", "second"])
+        XCTAssertEqual(secondPass, ["first", "third"])
+    }
 }
 
 // MARK: - 测试替身

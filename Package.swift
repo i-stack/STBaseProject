@@ -17,12 +17,20 @@ let package = Package(
     targets: [
         .target(
             name: "STBaseProject",
-            dependencies: [
-            ],
             path: "Sources",
             resources: [
                 .copy("PrivacyInfo.xcprivacy")
             ]
+        ),
+        .testTarget(
+            name: "STCoreTests",
+            dependencies: ["STBaseProject"],
+            path: "Tests/STCoreTests"
+        ),
+        .testTarget(
+            name: "STBaseProjectTests",
+            dependencies: ["STBaseProject"],
+            path: "Tests/STBaseProjectTests"
         )
     ],
     swiftLanguageVersions: [.v5]

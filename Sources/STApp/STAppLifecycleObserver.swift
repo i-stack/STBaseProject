@@ -2,15 +2,14 @@
 //  STAppLifecycleObserver.swift
 //  STBaseProject
 //
+//  Created by 寒江孤影 on 2025/9/8.
+//
 
 import UIKit
 
-/// App 级生命周期回调。
-///
-/// 所有方法均有默认空实现，按需实现即可；回调始终在主线程触发。
+/// App 级生命周期回调
 @MainActor
 public protocol STAppLifecycleObserver: AnyObject {
-
     func applicationWillFinishLaunching(_ application: UIApplication, launchOptions: [UIApplication.LaunchOptionsKey: Any]?)
     func applicationDidFinishLaunching(_ application: UIApplication, launchOptions: [UIApplication.LaunchOptionsKey: Any]?)
     func applicationWillResignActive(_ application: UIApplication)

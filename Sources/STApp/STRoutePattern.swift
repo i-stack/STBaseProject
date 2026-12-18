@@ -2,6 +2,8 @@
 //  STRoutePattern.swift
 //  STBaseProject
 //
+//  Created by 寒江孤影 on 2025/9/8.
+//
 
 import Foundation
 
@@ -32,7 +34,6 @@ struct STRoutePattern {
         var segments: [Segment] = []
         for (index, component) in components.enumerated() {
             if component == "*" {
-                // 通配符只支持末段，否则视为非法模式。
                 guard index == components.count - 1 else { return nil }
                 segments.append(.wildcard)
             } else if component.hasPrefix(":") {

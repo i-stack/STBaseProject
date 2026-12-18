@@ -2,6 +2,8 @@
 //  STRouteContext.swift
 //  STBaseProject
 //
+//  Created by 寒江孤影 on 2025/9/8.
+//
 
 import Foundation
 
@@ -43,8 +45,6 @@ public struct STRouteContext {
     }
 }
 
-// MARK: - 目标解析
-
 /// 路由目标的解析结果：统一处理纯路径与 URL 两种形式。
 struct STRouteTarget {
 
@@ -60,7 +60,6 @@ struct STRouteTarget {
 
         if trimmed.contains("://"), let url = URL(string: trimmed) {
             var path = url.path
-            // 深链把首段放在 host 上（myapp://user/42），并入路径。
             if let host = url.host, !host.isEmpty {
                 path = "/" + host + path
             }
@@ -80,8 +79,6 @@ struct STRouteTarget {
             }
         }
     }
-
-    // MARK: - 工具
 
     /// 规范化路径：补前导斜杠、折叠重复斜杠、去掉末尾斜杠。
     static func normalizePath(_ path: String) -> String {

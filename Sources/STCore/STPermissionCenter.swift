@@ -12,8 +12,7 @@ import Foundation
 ///
 /// ```swift
 /// let center = STPermissionCenter.shared
-/// center.register(STCameraPermission())
-/// center.register(STPhotoLibraryPermission())
+/// center.register(cameraPermission) // 遵循 STPermission 的具体权限实例
 ///
 /// let status = try await center.request(.camera)
 /// ```
