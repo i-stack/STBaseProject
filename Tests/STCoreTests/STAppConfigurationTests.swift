@@ -10,135 +10,126 @@ final class STAppConfigurationTests: XCTestCase {
     private static let auth: STEndpointKey = "auth"
     private static let partner: STCredentialKey = "partner"
 
-    override func setUp() {
-        super.setUp()
-        STConfigurationCenter.shared.reset()
-    }
+    func testInitExposesEndpointsCredentialsAndLoggingPolicy() throws {
+        let configuration = makeConfiguration()
 
-    override func tearDown() {
-        STConfigurationCenter.shared.reset()
-        super.tearDown()
-    }
-
-    func testResolveSelectsInstalledEnvironmentValues() throws {
-        try installValidConfiguration()
-
-        let configuration = try STAppConfiguration.resolve(
-            launchArguments: [],
-            processEnvironment: ["ST_ENVIRONMENT_NAME": "AdHoc"],
-            isDebugBuild: false
-        )
-
-        XCTAssertEqual(configuration.environment, .adhoc)
-        XCTAssertEqual(try configuration.endpoint(.main).absoluteString, "https://stage.example.com")
-        XCTAssertEqual(try configuration.endpoint(Self.auth).absoluteString, "https://auth.stage.example.com")
-        XCTAssertEqual(try configuration.credential(Self.partner), "stage-partner")
-        XCTAssertEqual(configuration.minimumLogLevel, .info)
+        XCTAssertEqual(configuration.endpoints[.main]?.absoluteString, "https://dev.example.com")
+        XCTAssertEqual(try configuration.endpoint(Self.auth).absoluteString, "https://auth.dev.example.com")
+        XCTAssertEqual(try configuration.credential(.default), "dev-default")
+        XCTAssertEqual(try configuration.credential(Self.partner), "dev-partner")
+        XCTAssertEqual(configuration.minimumLogLevel, .debug)
         XCTAssertTrue(configuration.httpLogEnabled)
     }
 
-    func testLaunchArgumentOverridesDebugEnvironment() throws {
-        try installValidConfiguration()
-
-        let configuration = try STAppConfiguration.resolve(
-            launchArguments: ["-STEnvironment=Release"],
-            processEnvironment: ["ST_ENVIRONMENT_NAME": "Debug"],
-            isDebugBuild: true
-        )
-
-        XCTAssertEqual(configuration.environment, .release)
-        XCTAssertFalse(configuration.httpLogEnabled)
-    }
-
-    func testReleaseIgnoresLaunchArgumentOverride() throws {
-        try installValidConfiguration()
-
-        let configuration = try STAppConfiguration.resolve(
-            launchArguments: ["-STEnvironment=AdHoc"],
-            processEnvironment: ["ST_ENVIRONMENT_NAME": "Release"],
-            isDebugBuild: false
-        )
-
-        XCTAssertEqual(configuration.environment, .release)
-    }
-
-    func testResolveFailsBeforeInstallation() {
-        XCTAssertThrowsError(
-            try STAppConfiguration.resolve(
-                launchArguments: [],
-                processEnvironment: [:],
-                isDebugBuild: true
-            )
-        ) { error in
-            XCTAssertEqual(error as? STConfigurationError, .notInstalled)
-        }
-    }
-
     func testCredentialProviderOverridesStaticValue() throws {
-        let values = makeValues(
-            name: "dev",
-            level: .debug,
-            httpLogEnabled: true,
-            credentialProviders: [Self.partner: { "runtime-partner" }]
+        let configuration = STAppConfiguration(
+            endpoints: [.main: URL(string: "https://dev.example.com")!],
+            credentials: [.default: "static-default", Self.partner: "static-partner"],
+            credentialProviders: [Self.partner: { "runtime-partner" }],
+            minimumLogLevel: .debug,
+            httpLogEnabled: true
         )
-        let configuration = STAppConfiguration(environment: .debug, values: values)
 
         XCTAssertEqual(try configuration.credential(Self.partner), "runtime-partner")
+        XCTAssertEqual(try configuration.credential(.default), "static-default")
+    }
+
+    func testNilOrEmptyProviderDoesNotOverrideCredentials() throws {
+        let configuration = STAppConfiguration(
+            endpoints: [.main: URL(string: "https://dev.example.com")!],
+            credentials: [Self.partner: "static-partner"],
+            credentialProviders: [
+                Self.partner: { nil },
+                "empty": { "" }
+            ],
+            minimumLogLevel: .debug,
+            httpLogEnabled: true
+        )
+
+        XCTAssertEqual(try configuration.credential(Self.partner), "static-partner")
+        XCTAssertNil(configuration.credentials["empty"])
     }
 
     func testMissingNamedValueThrows() {
-        let configuration = STAppConfiguration(
-            environment: .debug,
-            values: STEnvironmentConfiguration(
-                endpoints: [.main: URL(string: "https://dev.example.com")!],
-                minimumLogLevel: .debug,
-                httpLogEnabled: true
-            )
-        )
+        let configuration = makeConfiguration(endpoints: [:], credentials: [:])
 
-        XCTAssertThrowsError(try configuration.endpoint(Self.auth))
-        XCTAssertThrowsError(try configuration.credential(Self.partner))
+        XCTAssertThrowsError(try configuration.endpoint(Self.auth)) { error in
+            XCTAssertEqual(error as? STConfigurationError, .missingEndpoint(Self.auth))
+        }
+        XCTAssertThrowsError(try configuration.credential(Self.partner)) { error in
+            XCTAssertEqual(error as? STConfigurationError, .missingCredential(Self.partner))
+        }
     }
 
-    func testBootstrapContextAcceptsExplicitConfiguration() throws {
-        let configuration = STAppConfiguration(
-            environment: .adhoc,
-            values: makeValues(name: "stage", level: .info, httpLogEnabled: true)
-        )
+    func testFallbackHasNoValuesAndSafeLoggingDefaults() {
+        XCTAssertTrue(STAppConfiguration.fallback.endpoints.isEmpty)
+        XCTAssertTrue(STAppConfiguration.fallback.credentials.isEmpty)
+        XCTAssertEqual(STAppConfiguration.fallback.minimumLogLevel, .warning)
+        XCTAssertFalse(STAppConfiguration.fallback.httpLogEnabled)
+        XCTAssertThrowsError(try STAppConfiguration.fallback.endpoint(.main))
+        XCTAssertThrowsError(try STAppConfiguration.fallback.credential(.default))
+    }
 
+    func testBootstrapContextDefaultsToFallbackAndAcceptsInjectedConfiguration() throws {
+        XCTAssertEqual(STBootstrapContext().configuration.minimumLogLevel, .warning)
+
+        let configuration = makeConfiguration()
         let context = STBootstrapContext(configuration: configuration)
 
-        let resolved = try XCTUnwrap(context.configuration)
-        XCTAssertEqual(resolved.environment, .adhoc)
-        XCTAssertEqual(try resolved.credential(Self.partner), "stage-partner")
-    }
-
-    private func installValidConfiguration() throws {
-        try STAppConfiguration.install(
-            debug: makeValues(name: "dev", level: .debug, httpLogEnabled: true),
-            adhoc: makeValues(name: "stage", level: .info, httpLogEnabled: true),
-            release: makeValues(name: "prod", level: .warning, httpLogEnabled: false)
+        XCTAssertEqual(context.configuration.minimumLogLevel, .debug)
+        XCTAssertEqual(
+            try context.configuration.endpoint(Self.auth).absoluteString,
+            "https://auth.dev.example.com"
         )
     }
 
-    private func makeValues(
-        name: String,
-        level: STAppLogLevel,
-        httpLogEnabled: Bool,
-        credentialProviders: [STCredentialKey: @Sendable () -> String?] = [:]
-    ) -> STEnvironmentConfiguration {
-        STEnvironmentConfiguration(
-            endpoints: [
-                .main: URL(string: "https://\(name).example.com")!,
-                Self.auth: URL(string: "https://auth.\(name).example.com")!
-            ],
-            credentials: [
-                .default: "\(name)-default",
-                Self.partner: "\(name)-partner"
-            ],
-            credentialProviders: credentialProviders,
-            minimumLogLevel: level,
-            httpLogEnabled: httpLogEnabled
+    func testBootstrapDeliversInjectedConfigurationToModules() async throws {
+        let bootstrap = STBootstrap(container: STContainer())
+        let module = ConfigurationCaptureModule()
+        try bootstrap.register(module)
+
+        let configuration = makeConfiguration()
+        try await bootstrap.start(context: STBootstrapContext(configuration: configuration))
+
+        XCTAssertEqual(module.configuration?.minimumLogLevel, .debug)
+        XCTAssertEqual(
+            module.configuration?.endpoints[.main]?.absoluteString,
+            "https://dev.example.com"
         )
+    }
+
+    private func makeConfiguration(
+        endpoints: [STEndpointKey: URL]? = nil,
+        credentials: [STCredentialKey: String]? = nil
+    ) -> STAppConfiguration {
+        STAppConfiguration(
+            endpoints: endpoints ?? [
+                .main: URL(string: "https://dev.example.com")!,
+                Self.auth: URL(string: "https://auth.dev.example.com")!
+            ],
+            credentials: credentials ?? [
+                .default: "dev-default",
+                Self.partner: "dev-partner"
+            ],
+            minimumLogLevel: .debug,
+            httpLogEnabled: true
+        )
+    }
+}
+
+private final class ConfigurationCaptureModule: STModule, @unchecked Sendable {
+    private let lock = NSLock()
+    private var storedConfiguration: STAppConfiguration?
+
+    var configuration: STAppConfiguration? {
+        lock.lock()
+        defer { lock.unlock() }
+        return storedConfiguration
+    }
+
+    func start(context: STBootstrapContext, container: STContainer) async throws {
+        lock.lock()
+        storedConfiguration = context.configuration
+        lock.unlock()
     }
 }

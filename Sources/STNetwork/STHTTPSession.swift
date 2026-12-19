@@ -294,7 +294,7 @@ open class STHTTPSession: NSObject {
         return dataRequest
     }
 
-    /// 声明式端点请求。使用当前环境配置解析 BaseURL 并拼接 path。
+    /// 声明式端点请求。使用宿主注入的配置快照解析 BaseURL 并拼接 path。
     /// 解析失败（如缺少命名端点）时直接以 error 完成返回的 dataRequest。
     @discardableResult
     public func request<E: STEndpoint>(

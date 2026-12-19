@@ -42,6 +42,10 @@ open class STAppDelegate: UIResponder, UIApplicationDelegate {
     /// 启动编排器；在 `init` 中注册模块，启动后模块按优先级执行。
     public var bootstrap: STBootstrap = STBootstrap()
 
+    /// 启动上下文；宿主可在 `init` 中注入配置快照、启动参数等。
+    /// 未设置时使用默认上下文（配置为空 fallback）。
+    public var bootstrapContext: STBootstrapContext?
+
     /// 启动失败回调；未设置时错误只保存在 `bootstrapError`。
     public var bootstrapErrorHandler: ((any Error) -> Void)?
 
@@ -112,7 +116,7 @@ open class STAppDelegate: UIResponder, UIApplicationDelegate {
         Task { [weak self] in
             guard let self else { return }
             do {
-                try await bootstrap.start()
+                try await bootstrap.start(context: bootstrapContext)
             } catch {
                 bootstrapError = error
                 bootstrapErrorHandler?(error)

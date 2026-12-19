@@ -34,7 +34,7 @@ public extension STEndpoint {
     var serviceName: STEndpointKey { .main }
     var mockResourceName: String? { nil }
 
-    /// 从当前环境配置解析 BaseURL 并拼接 path。
+    /// 从宿主注入的配置快照解析 BaseURL 并拼接 path。
     /// path 中的 `?query` 会被显式拆分并合并到 URL 的 queryItems，避免 `?` 被编进路径。
     func makeURL(configuration: STAppConfiguration) throws -> URL {
         let base = try configuration.endpoint(self.serviceName)

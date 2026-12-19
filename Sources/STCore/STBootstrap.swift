@@ -74,28 +74,9 @@ public final class STBootstrap: @unchecked Sendable {
     // MARK: - 启动
 
     /// 启动全部模块。所有调用共享首次启动的结果，包括失败。
-    /// 宿主已安装配置且 context 未显式给出 configuration 时才解析；未安装则用 fallback，
-    /// 避免无配置启动路径因 `notInstalled` 失败。
+    /// 宿主注入的 `configuration` 会随上下文传给每个模块；未注入时为 `.fallback`。
     public func start(context: STBootstrapContext? = nil) async throws {
-        let raw = context ?? STBootstrapContext()
-        let resolved: STAppConfiguration
-        if let explicit = raw.configuration {
-            resolved = explicit
-        } else if let available = try? STAppConfiguration.resolve(
-            launchArguments: raw.launchArguments,
-            processEnvironment: raw.environment,
-            isDebugBuild: raw.isDebugBuild
-        ) {
-            resolved = available
-        } else {
-            resolved = .fallback
-        }
-        let context = STBootstrapContext(
-            launchArguments: raw.launchArguments,
-            environment: raw.environment,
-            isDebugBuild: raw.isDebugBuild,
-            configuration: resolved
-        )
+        let context = context ?? STBootstrapContext()
         let task = lock.withLock {
             if let startup { return startup }
             let pending = modules

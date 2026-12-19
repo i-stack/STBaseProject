@@ -14,11 +14,9 @@ public struct STBootstrapContext: Sendable {
     public let environment: [String: String]
     /// 是否 Debug 构建。
     public let isDebugBuild: Bool
-    /// 宿主注入的环境配置。nil 表示由 `STBootstrap.start` 在宿主已安装配置时解析；
-    /// 未安装时保持 nil，不阻断无配置的启动路径。
-    public let configuration: STAppConfiguration?
+    /// 宿主注入的配置快照；宿主未显式注入时为 `STAppConfiguration.fallback`。
+    public let configuration: STAppConfiguration
 
-    /// 非 throwing：构造本身不解析配置，避免未安装配置时破坏既有调用方。
     public init(
         launchArguments: [String] = ProcessInfo.processInfo.arguments,
         environment: [String: String] = ProcessInfo.processInfo.environment,
@@ -29,7 +27,7 @@ public struct STBootstrapContext: Sendable {
             return false
             #endif
         }(),
-        configuration: STAppConfiguration? = nil
+        configuration: STAppConfiguration = .fallback
     ) {
         self.launchArguments = launchArguments
         self.environment = environment
