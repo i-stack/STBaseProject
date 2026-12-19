@@ -76,6 +76,9 @@ public enum STHTTPError: Error, LocalizedError {
     case decodingError
     case networkError(Error)
     case serverError(Int)
+    /// 后端业务码失败（HTTP 层成功但业务码不在成功集合内）。
+    /// 注意：新增 case 属 source-breaking，宿主对 STHTTPError 的 exhaustive switch 需同步更新。
+    case business(code: Int, message: String)
     case timeout
     case cancelled
 
@@ -86,6 +89,7 @@ public enum STHTTPError: Error, LocalizedError {
         case .decodingError: return "Data decoding error"
         case .networkError(let error): return "Network error: \(error.localizedDescription)"
         case .serverError(let code): return "Server error: \(code)"
+        case .business(let code, let message): return "Business error: \(code) - \(message)"
         case .timeout: return "Request timeout"
         case .cancelled: return "Request cancelled"
         }
@@ -126,6 +130,46 @@ open class STHTTPSession: NSObject {
     public let interceptor: STInterceptor?
     public let eventMonitor: STCompositeEventMonitor
 
+    // MARK: - 可配置扩展点
+    /// 后端业务信封配置。nil 表示不解析信封，响应按裸数据处理。
+    public var responseEnvelopeConfig: STResponseEnvelopeConfig? {
+        get { self.withStateLock { self._responseEnvelopeConfig } }
+        set { self.withStateLock { self._responseEnvelopeConfig = newValue } }
+    }
+    /// 业务错误/登录过期的 UI 钩子。weak 持有以避免 session ⇄ handler 循环引用；
+    /// 宿主必须自行强持有 handler 实例（例如 AppCoordinator / 单例），否则赋值后立即释放。
+    public weak var networkErrorHandler: (any STNetworkErrorHandler)? {
+        get { self.withStateLock { self._networkErrorHandler } }
+        set { self.withStateLock { self._networkErrorHandler = newValue } }
+    }
+    /// 公共参数注入源。设置后自动并入每条请求的 adapt 链，在自定义 interceptor 之前执行。
+    public var commonParameters: STCommonParameters? {
+        get { self.withStateLock { self._commonParameters } }
+        set { self.withStateLock { self._commonParameters = newValue } }
+    }
+    /// Mock 数据源。返回 nil 表示不放行 Mock，走真实网络。
+    public var mockProvider: (any STMockProvider)? {
+        get { self.withStateLock { self._mockProvider } }
+        set { self.withStateLock { self._mockProvider = newValue } }
+    }
+    /// Mock 开关。DEBUG 构建下默认开启，Release 强制关闭。
+    public var isMockEnabled: Bool {
+        get {
+            #if DEBUG
+            return self.withStateLock { self._isMockEnabled }
+            #else
+            return false
+            #endif
+        }
+        set { self.withStateLock { self._isMockEnabled = newValue } }
+    }
+
+    private var _responseEnvelopeConfig: STResponseEnvelopeConfig?
+    private weak var _networkErrorHandler: (any STNetworkErrorHandler)?
+    private var _commonParameters: STCommonParameters?
+    private var _mockProvider: (any STMockProvider)?
+    private var _isMockEnabled: Bool = true
+
     private let urlSessionConfiguration: URLSessionConfiguration
     /// 底层 URLSession。init 中立即创建，避免 deinit 触发 lazy 初始化时把正在析构的
     /// self 注册为新 session 的 delegate（生命周期逃逸）。使用 Optional 存储：
@@ -158,7 +202,11 @@ open class STHTTPSession: NSObject {
         defaultRequestHeaders: STRequestHeaders = STRequestHeaders(),
         interceptor: STInterceptor? = nil,
         eventMonitors: [STEventMonitor] = [],
-        sslPinningConfig: STSSLPinningConfig = STSSLPinningConfig(enabled: false)
+        sslPinningConfig: STSSLPinningConfig = STSSLPinningConfig(enabled: false),
+        responseEnvelopeConfig: STResponseEnvelopeConfig? = nil,
+        commonParameters: STCommonParameters? = nil,
+        networkErrorHandler: (any STNetworkErrorHandler)? = nil,
+        mockProvider: (any STMockProvider)? = nil
     ) {
         self.urlSessionConfiguration = configuration
         self.defaultRequestConfig = defaultRequestConfig
@@ -167,6 +215,10 @@ open class STHTTPSession: NSObject {
         self.eventMonitor = STCompositeEventMonitor(monitors: eventMonitors)
         self.networkReachability = STNetworkReachabilityManager()
         self.sslPinningConfig = sslPinningConfig
+        self._responseEnvelopeConfig = responseEnvelopeConfig
+        self._commonParameters = commonParameters
+        self._networkErrorHandler = networkErrorHandler
+        self._mockProvider = mockProvider
 
         configuration.httpCookieStorage = nil
         configuration.httpCookieAcceptPolicy = .never
@@ -240,6 +292,66 @@ open class STHTTPSession: NSObject {
             )
         }
         return dataRequest
+    }
+
+    /// 声明式端点请求。使用当前环境配置解析 BaseURL 并拼接 path。
+    /// 解析失败（如缺少命名端点）时直接以 error 完成返回的 dataRequest。
+    @discardableResult
+    public func request<E: STEndpoint>(
+        _ endpoint: E,
+        configuration: STAppConfiguration,
+        interceptor: STInterceptor? = nil,
+        requestConfig: STRequestConfig? = nil
+    ) -> STDataRequest {
+        var config = requestConfig ?? self.defaultRequestConfig
+        if let timeout = endpoint.timeoutInterval {
+            config.timeoutInterval = timeout
+        }
+        let dataRequest = STDataRequest(maxRetryCount: config.retryCount, retryDelay: config.retryDelay)
+        dataRequest.session = self
+
+        Task { [weak self] in
+            guard let self = self else { return }
+            do {
+                let url = try endpoint.makeURL(configuration: configuration)
+                let headers = endpoint.headers ?? self.defaultRequestHeaders
+                let initial = self.buildURLRequest(
+                    url: url,
+                    method: endpoint.method,
+                    parameters: endpoint.parameters,
+                    encoding: endpoint.parameterEncoding,
+                    headers: headers,
+                    config: config
+                )
+                await self.executeData(
+                    dataRequest,
+                    initial: initial,
+                    interceptor: interceptor,
+                    config: config,
+                    mockKey: endpoint.mockResourceName ?? endpoint.mockKey
+                )
+            } catch {
+                dataRequest.didComplete(with: STHTTPResponse(data: nil, response: nil, error: error))
+            }
+        }
+        return dataRequest
+    }
+
+    /// 类型安全的 async 便捷入口：直接解码为端点的 Response 类型。
+    public func st_request<E: STEndpoint>(
+        _ endpoint: E,
+        configuration: STAppConfiguration,
+        decoder: JSONDecoder = JSONDecoder(),
+        interceptor: STInterceptor? = nil,
+        requestConfig: STRequestConfig? = nil
+    ) async throws -> E.Response {
+        let dataRequest = self.request(
+            endpoint,
+            configuration: configuration,
+            interceptor: interceptor,
+            requestConfig: requestConfig
+        )
+        return try await dataRequest.serializingDecodable(E.Response.self, decoder: decoder)
     }
 
     @discardableResult
@@ -381,7 +493,8 @@ open class STHTTPSession: NSObject {
         _ request: STDataRequest,
         initial: URLRequest,
         interceptor: STInterceptor?,
-        config: STRequestConfig
+        config: STRequestConfig,
+        mockKey: String? = nil
     ) async {
         guard !request.isCancelled else { return }
         request.urlRequest = initial
@@ -399,10 +512,36 @@ open class STHTTPSession: NSObject {
         }
         request.urlRequest = adapted
 
+        // Mock 拦截：宿主 provider 优先，Bundle JSON 作为零代码兜底（Q3 默认装配）。
+        let providers: [STMockProvider] = self.mockProvider.map { [$0, STBundleJSONMockProvider()] }
+            ?? [STBundleJSONMockProvider()]
+        let effectiveProvider = STCompositeMockProvider(providers: providers)
+        if self.isMockEnabled,
+           let mock = effectiveProvider.mock(for: adapted, mockKey: mockKey) {
+            if mock.delay > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(mock.delay * 1_000_000_000))
+                guard !request.isCancelled else { return }
+            }
+            var response: HTTPURLResponse?
+            if let url = adapted.url {
+                response = HTTPURLResponse(url: url, statusCode: mock.statusCode, httpVersion: nil, headerFields: mock.headers)
+            }
+            // 与真实路径共用 classifyError：mock.error 为传输错误优先，否则按 statusCode 归类。
+            let mockError = self.classifyError(error: mock.error, response: response)
+            self.deliver(
+                request: request,
+                response: response,
+                data: mock.data,
+                error: mockError,
+                downloadResult: nil
+            )
+            return
+        }
+
         let task = self.session.dataTask(with: adapted)
         request.task = task
         let restart: () -> Void = { [weak self] in
-            Task { await self?.executeData(request, initial: initial, interceptor: interceptor, config: config) }
+            Task { await self?.executeData(request, initial: initial, interceptor: interceptor, config: config, mockKey: mockKey) }
         }
         self.register(request, task: task, interceptor: interceptor, config: config, originalURLRequest: initial, restart: restart)
         self.logOutgoing(adapted, requestKind: "data")
@@ -660,13 +799,17 @@ open class STHTTPSession: NSObject {
     }
 
     private func adapt(_ urlRequest: URLRequest, interceptor: STRequestAdapter?) async throws -> URLRequest {
+        var adapted = urlRequest
+        if let common = self.commonParameters {
+            adapted = try await STCommonParametersAdapter(parameters: common).adapt(adapted, for: self)
+        }
         if let interceptor = interceptor {
-            return try await interceptor.adapt(urlRequest, for: self)
+            return try await interceptor.adapt(adapted, for: self)
         }
         if let session = self.interceptor {
-            return try await session.adapt(urlRequest, for: self)
+            return try await session.adapt(adapted, for: self)
         }
-        return urlRequest
+        return adapted
     }
 
     private func resolveRetrier(_ requestInterceptor: STRequestRetrier?, config: STRequestConfig) -> STRequestRetrier? {
@@ -769,15 +912,38 @@ open class STHTTPSession: NSObject {
         error: Error?,
         downloadResult: Result<URL, Error>?
     ) {
-        self.logCompletion(request: request, response: response, data: data, error: error, downloadResult: downloadResult)
+        var finalData = data
+        var finalError = error
+        let httpResponse = response as? HTTPURLResponse
+
+        // 业务信封解析：仅在无传输错误且有响应体时执行，避免把 transport/server 错误误判为业务码。
+        if finalError == nil, let body = finalData, !body.isEmpty,
+           let config = self.responseEnvelopeConfig {
+            let parsed = STEnvelopeParser.parse(data: body, config: config, httpResponse: httpResponse)
+            finalData = parsed.data
+            if let businessError = parsed.error {
+                finalError = businessError
+                if let handler = self.networkErrorHandler {
+                    DispatchQueue.main.async {
+                        if parsed.isAuthExpired {
+                            handler.handleAuthExpired(businessError, request: request, response: httpResponse)
+                        } else {
+                            handler.handleBusinessError(businessError, request: request, response: httpResponse)
+                        }
+                    }
+                }
+            }
+        }
+
+        self.logCompletion(request: request, response: response, data: finalData, error: finalError, downloadResult: downloadResult)
         if let dataRequest = request as? STDataRequest {
-            dataRequest.didComplete(with: STHTTPResponse(data: data, response: response, error: error))
+            dataRequest.didComplete(with: STHTTPResponse(data: finalData, response: response, error: finalError))
             self.eventMonitor.requestDidFinish(dataRequest)
         } else if let uploadRequest = request as? STUploadRequest {
-            uploadRequest.didComplete(with: STHTTPResponse(data: data, response: response, error: error))
+            uploadRequest.didComplete(with: STHTTPResponse(data: finalData, response: response, error: finalError))
             self.eventMonitor.requestDidFinish(uploadRequest)
         } else if let streamRequest = request as? STDataStreamRequest {
-            streamRequest.didFinish(error: error)
+            streamRequest.didFinish(error: finalError)
             self.eventMonitor.requestDidFinish(streamRequest)
         } else if let downloadRequest = request as? STDownloadRequest {
             if let result = downloadResult {
@@ -993,14 +1159,20 @@ public struct STHTTPLogConfig {
     public var verbosity: Verbosity
     /// 单条日志中 body 的最大字节数，超出截断。
     public var maxBodyLength: Int
-    /// 这些请求头的值会被替换为 ***。默认空集合 —— cURL 可直接复制到终端复现请求。
-    /// 上线/灰度环境可自行加入 `["Authorization", "Cookie", ...]`。
+    /// 这些请求头的值会被替换为 ***。
     public var redactedHeaders: Set<String>
     /// 成功响应是否打印响应体（默认 false，避免 PII 落盘）。
     public var logResponseBodyOnSuccess: Bool
 
     public static let off = STHTTPLogConfig(verbosity: .off)
-    public static let `default` = STHTTPLogConfig(verbosity: .body)
+    /// 开箱即用配置：打印 cURL + 请求头 + 失败响应体，并默认脱敏认证信息。
+    /// 成功响应体默认不打印（见 `logResponseBodyOnSuccess`），需时显式开启。
+    public static let `default` = STHTTPLogConfig(
+        verbosity: .body,
+        redactedHeaders: ["Authorization", "Cookie", "Set-Cookie"]
+    )
+    /// 需要把 cURL 原样复制到终端复现请求时使用；不脱敏任何 header。
+    public static let copyPaste = STHTTPLogConfig(verbosity: .body)
 
     public init(
         verbosity: Verbosity,
@@ -1053,11 +1225,17 @@ public extension URLRequest {
 }
 
 public extension STHTTPSession {
-    /// 接口日志开关。默认关闭；建议在 App 启动时根据环境配置：
-    /// `#if DEBUG STHTTPSession.shared.logging = .default #endif`
+    /// 接口日志开关。DEBUG 默认 `.default`（cURL + 响应体，认证头脱敏），
+    /// Release 强制 `.off` 且忽略显式赋值。宿主可在 App 启动时按需覆盖。
     var logging: STHTTPLogConfig {
         get { STHTTPSessionLogStorage.shared.config(for: self) }
-        set { STHTTPSessionLogStorage.shared.set(newValue, for: self) }
+        set {
+            #if DEBUG
+            STHTTPSessionLogStorage.shared.set(newValue, for: self)
+            #else
+            _ = newValue
+            #endif
+        }
     }
 }
 
@@ -1069,7 +1247,11 @@ final class STHTTPSessionLogStorage {
 
     func config(for session: STHTTPSession) -> STHTTPLogConfig {
         self.lock.lock(); defer { self.lock.unlock() }
-        return self.configs[ObjectIdentifier(session)] ?? .off
+        #if DEBUG
+        return self.configs[ObjectIdentifier(session)] ?? .default
+        #else
+        return .off
+        #endif
     }
 
     func set(_ config: STHTTPLogConfig, for session: STHTTPSession) {
@@ -1151,20 +1333,36 @@ extension STHTTPSession {
         }
 
         if config.verbosity == .body {
-            // 失败：截断后落盘；成功：默认不打印 body，除非用户显式开启
+            // 失败：截断后落盘；成功：默认不打印 body，除非用户显式开启。
+            // 先用完整 data 解析 JSON 再截断格式化结果，避免截断后的半截 JSON 解析失败。
             let shouldLogBody = isFailure || config.logResponseBodyOnSuccess
             if shouldLogBody, let data = data, !data.isEmpty {
-                let slice = data.prefix(config.maxBodyLength)
-                if let str = String(data: slice, encoding: .utf8) {
-                    let suffix = data.count > config.maxBodyLength ? "...<truncated \(data.count - config.maxBodyLength) bytes>" : ""
-                    lines.append("  body: \(str)\(suffix)")
+                if let pretty = Self.st_prettyPrintedJSON(data) {
+                    let truncated = pretty.count > config.maxBodyLength
+                        ? String(pretty.prefix(config.maxBodyLength)) + "...<truncated>"
+                        : pretty
+                    lines.append("  body (json):\n\(truncated)")
                 } else {
-                    lines.append("  body: <\(data.count) bytes binary>")
+                    let suffix = data.count > config.maxBodyLength ? "...<truncated \(data.count - config.maxBodyLength) bytes>" : ""
+                    let slice = data.prefix(config.maxBodyLength)
+                    if let str = String(data: slice, encoding: .utf8) {
+                        lines.append("  body: \(str)\(suffix)")
+                    } else {
+                        lines.append("  body: <\(data.count) bytes binary>")
+                    }
                 }
             }
         }
 
         let level: STLogLevel = isFailure ? .error : .info
         STPersistentLog(lines.joined(separator: "\n"), level: level, metadata: metadata)
+    }
+
+    /// 把 JSON 响应体格式化输出；非 JSON 时返回 nil 走原始字符串分支。
+    private static func st_prettyPrintedJSON(_ data: Data) -> String? {
+        guard let object = try? JSONSerialization.jsonObject(with: data),
+              let pretty = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys]),
+              let string = String(data: pretty, encoding: .utf8) else { return nil }
+        return string
     }
 }

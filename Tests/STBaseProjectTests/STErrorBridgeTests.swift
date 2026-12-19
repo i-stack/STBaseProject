@@ -93,13 +93,7 @@ final class STErrorBridgeTests: XCTestCase {
         }
     }
 
-    // MARK: - 媒体 / 工具 / 配置
-
-    func testImageErrorMapping() {
-        XCTAssertEqual(STImageError.invalidData.stError.domain, .mediaImage)
-        XCTAssertEqual(STImageError.invalidData.stError.code, 0)
-        XCTAssertEqual(STImageError.photoLibraryPermissionDenied.stError.code, 1)
-    }
+    // MARK: - 工具 / 配置
 
     func testJSONErrorMapping() {
         XCTAssertEqual(STJSONError.invalidJSON.stError.domain, .json)
@@ -172,7 +166,6 @@ final class STErrorBridgeTests: XCTestCase {
             STHTTPError.serverError(500),
             STHTTPError.timeout,
             STSSLPinningConfigError.invalidCertificateData,
-            STImageError.photoLibraryPermissionDenied,
             STJSONError.decodingFailed,
             STCountdownTimer.STCountdownTimerError.invalidDuration,
             STOrientationError.windowSceneUnavailable,

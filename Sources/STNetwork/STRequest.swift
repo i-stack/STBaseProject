@@ -150,13 +150,15 @@ public class STDataRequest: STRequest {
         }.eraseToAnyPublisher()
     }
 
-    /// Decodable 结果
+    /// Decodable 结果。解码失败时保留底层 DecodingError 细节并输出容错日志。
     public func decodablePublisher<T: Decodable>(_ type: T.Type = T.self, decoder: JSONDecoder = JSONDecoder()) -> AnyPublisher<T, Error> {
         self.dataPublisher.tryMap { data -> T in
-            guard let value = try? decoder.decode(T.self, from: data) else {
-                throw STHTTPError.decodingError
+            do {
+                return try decoder.decode(T.self, from: data)
+            } catch {
+                st_logDecodingFailure(error, type: T.self, data: data)
+                throw error
             }
-            return value
         }.eraseToAnyPublisher()
     }
 
@@ -213,10 +215,12 @@ public class STUploadRequest: STRequest {
         self.responsePublisher.tryMap { resp -> T in
             if let error = resp.error { throw error }
             guard let data = resp.data, !data.isEmpty else { throw STHTTPError.noData }
-            guard let value = try? decoder.decode(T.self, from: data) else {
-                throw STHTTPError.decodingError
+            do {
+                return try decoder.decode(T.self, from: data)
+            } catch {
+                st_logDecodingFailure(error, type: T.self, data: data)
+                throw error
             }
-            return value
         }.eraseToAnyPublisher()
     }
 
@@ -514,6 +518,26 @@ public class STDataStreamRequest: STRequest {
             }
         }
     }
+}
+
+/// Data/Upload 两类请求共用的解码失败日志：保留字段级细节，避免吞成通用 decodingError。
+private func st_logDecodingFailure<T: Decodable>(
+    _ error: Error,
+    type: T.Type,
+    data: Data
+) {
+    var message = "[STRequest] 解码 \(String(describing: type)) 失败: \(error.localizedDescription)"
+    if case DecodingError.keyNotFound(let key, let context) = error {
+        message = "[STRequest] 缺少字段 '\(key.stringValue)'，路径: \(context.codingPath.map { $0.stringValue }.joined(separator: "."))"
+    } else if case DecodingError.typeMismatch(let expected, let context) = error {
+        message = "[STRequest] 字段 '\(context.codingPath.map { $0.stringValue }.joined(separator: "."))' 类型不匹配，期望: \(expected)，实际: \(context.debugDescription)"
+    } else if case DecodingError.valueNotFound(_, let context) = error {
+        message = "[STRequest] 字段 '\(context.codingPath.map { $0.stringValue }.joined(separator: "."))' 为空"
+    }
+    if let raw = String(data: data, encoding: .utf8) {
+        message += "\n原始数据: \(raw.prefix(2000))"
+    }
+    STLog(message, level: .warning)
 }
 
 private extension STRequest {

@@ -7,18 +7,6 @@
 
 import UIKit
 
-public enum STImageError: LocalizedError {
-    case invalidData
-    case photoLibraryPermissionDenied
-
-    public var errorDescription: String? {
-        switch self {
-        case .invalidData: return "Invalid image data"
-        case .photoLibraryPermissionDenied: return "Photo library permission denied"
-        }
-    }
-}
-
 public enum STImageFormat: String, CaseIterable {
     case png
     case gif

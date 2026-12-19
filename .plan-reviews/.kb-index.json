@@ -1,9 +1,1313 @@
 {
   "schemaVersion": 2,
-  "plans": [],
-  "entities": [],
-  "relations": [],
-  "chunks": [],
-  "syncState": {},
+  "plans": [
+    {
+      "id": "localauthentication-package",
+      "title": "Plan: 将 LocalAuthentication / 生物识别拆为独立 STBiometric 包",
+      "path": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/localauthentication-package",
+      "goal": "把 `LocalAuthentication` 和生物识别 Keychain 访问从 `STBaseProject/Sources` 移出到独立 `STBiometric` 包，使宿主 App 引入 `STBaseProject` 不再需要配置 `NSFaceIDUsageDescription`。",
+      "resolution": "pending",
+      "hasReview": false,
+      "reviewers": [],
+      "createdAt": "unknown",
+      "syncedAt": "2026-12-19T02:37:16.642Z",
+      "kind": "plan"
+    },
+    {
+      "id": "stpermission-split-targets",
+      "title": "Plan: 将 STPermission 拆分为按需引入的独立权限包",
+      "path": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/stpermission-split-targets",
+      "goal": "把 `STBaseProject` 中集中封装的具体权限 wrapper 拆出，复用已有独立权限包并为剩余权限新建独立包，使宿主 App 只依赖实际需要的权限模块，不再因引入 umbrella 而被动带入全部权限 API。",
+      "resolution": "pending",
+      "hasReview": false,
+      "reviewers": [],
+      "createdAt": "unknown",
+      "syncedAt": "2026-12-19T02:37:16.642Z",
+      "kind": "plan"
+    }
+  ],
+  "entities": [
+    {
+      "id": "9c0754aa-6e54-4f45-8324-ff6897a07365",
+      "planId": "localauthentication-package",
+      "type": "goal",
+      "name": "Plan: 将 LocalAuthentication / 生物识别拆为独立 STBiometric 包",
+      "description": "把 `LocalAuthentication` 和生物识别 Keychain 访问从 `STBaseProject/Sources` 移出到独立 `STBiometric` 包，使宿主 App 引入 `STBaseProject` 不再需要配置 `NSFaceIDUsageDescription`。",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "c65349d7-761b-4cd4-b06d-4ade19ce9896",
+      "planId": "localauthentication-package",
+      "type": "constraint",
+      "name": "Architecture analysis",
+      "description": "Architecture analysis",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "ad054577-3fae-4e7b-9596-64df1ed02764",
+      "planId": "localauthentication-package",
+      "type": "constraint",
+      "name": "新包命名为 `STBiometric`，遵循 package 名 = product 名 = target 名；平台 iOS 16；依赖 `STCore`...",
+      "description": "新包命名为 `STBiometric`，遵循 package 名 = product 名 = target 名；平台 iOS 16；依赖 `STCore`，不依赖 `STBaseProject` umbrella",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "12d65bb6-00ea-4f48-bcc1-7e3bebed1dc2",
+      "planId": "localauthentication-package",
+      "type": "constraint",
+      "name": "`STBaseProject/Sources/STSecurity/STKeychainHelper.swift` 继续保留普通 Keychain 能力，...",
+      "description": "`STBaseProject/Sources/STSecurity/STKeychainHelper.swift` 继续保留普通 Keychain 能力，`STSecurityConfig.swift` 的现有读写行为不变",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "c2358d5f-f503-408f-8c14-603d5d274b27",
+      "planId": "localauthentication-package",
+      "type": "constraint",
+      "name": "骨架内不再出现 `import LocalAuthentication`、`LAContext`，也不保留 biometric / devicePassc...",
+      "description": "骨架内不再出现 `import LocalAuthentication`、`LAContext`，也不保留 biometric / devicePasscode 等会触发系统身份验证弹窗的 Keychain access control 分支",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "cf204b84-c6e6-4dd9-a6aa-649dcf8755c2",
+      "planId": "localauthentication-package",
+      "type": "constraint",
+      "name": "这是破坏性 API 变更：旧的 `STKeychainHelper` 生物识别方法与认证上下文参数不再从 `STBaseProject` 暴露",
+      "description": "这是破坏性 API 变更：旧的 `STKeychainHelper` 生物识别方法与认证上下文参数不再从 `STBaseProject` 暴露",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "dd6b7dc0-8a20-44f8-8dad-74f39108c46c",
+      "planId": "localauthentication-package",
+      "type": "constraint",
+      "name": "`STKeychainError` 的 biometric 相关 case 可保留在骨架内以兼容现有错误桥接测试，但不再由骨架内代码抛出",
+      "description": "`STKeychainError` 的 biometric 相关 case 可保留在骨架内以兼容现有错误桥接测试，但不再由骨架内代码抛出",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "62902b5d-2ef0-4751-a941-147e77711b2a",
+      "planId": "localauthentication-package",
+      "type": "decision",
+      "name": "只拆生物识别而非整个 Keychain：避免 `STSecurityConfig` 反向依赖设备能力包，也避免把 LocalAuthentication ...",
+      "description": "只拆生物识别而非整个 Keychain：避免 `STSecurityConfig` 反向依赖设备能力包，也避免把 LocalAuthentication 重新带回 umbrella",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "42f341e5-9893-4eec-a916-9e4d8ac1d455",
+      "planId": "localauthentication-package",
+      "type": "decision",
+      "name": "新包依赖 `STCore` 而非 `STBaseProject`：与已拆出的权限包保持一致，同时避免把骨架重新拖入宿主依赖图",
+      "description": "新包依赖 `STCore` 而非 `STBaseProject`：与已拆出的权限包保持一致，同时避免把骨架重新拖入宿主依赖图",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "27f00a5a-b090-46cb-bfc5-bec56794d567",
+      "planId": "localauthentication-package",
+      "type": "decision",
+      "name": "新包自建 Keychain 读写实现而非复用 `STKeychainHelper`：避免依赖 umbrella；代价是与骨架中的普通 Keychain 有...",
+      "description": "新包自建 Keychain 读写实现而非复用 `STKeychainHelper`：避免依赖 umbrella；代价是与骨架中的普通 Keychain 有少量实现重复",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "e541c56f-51ae-4ed4-ae47-52c4e7f34614",
+      "planId": "localauthentication-package",
+      "type": "decision",
+      "name": "保留 `STKeychainError` 的 biometric case：减少错误桥接与现有测试的改动；代价是少量未使用 case",
+      "description": "保留 `STKeychainError` 的 biometric case：减少错误桥接与现有测试的改动；代价是少量未使用 case",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "c61d8bfa-4e4c-40dc-80db-5bab297b543a",
+      "planId": "localauthentication-package",
+      "type": "risk",
+      "name": "`STKeychainError.biometricNotAvailable` 等 case 在骨架中残留但不再抛出",
+      "description": "`STKeychainError.biometricNotAvailable` 等 case 在骨架中残留但不再抛出",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "f7644dbe-ad18-4f8a-9a6c-d7132071e750",
+      "planId": "localauthentication-package",
+      "type": "risk",
+      "name": "新包复制了少量 Keychain 查询代码，后续普通 Keychain 行为变更时需要同步确认",
+      "description": "新包复制了少量 Keychain 查询代码，后续普通 Keychain 行为变更时需要同步确认",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "f2a563de-fee8-4602-82a2-3d952cdef0a2",
+      "planId": "localauthentication-package",
+      "type": "risk",
+      "name": "未做真实设备 Face ID / Touch ID 运行验证；`NSFaceIDUsageDescription` 的实际系统弹窗行为需宿主集成后验证",
+      "description": "未做真实设备 Face ID / Touch ID 运行验证；`NSFaceIDUsageDescription` 的实际系统弹窗行为需宿主集成后验证",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "4ad115b5-641a-4271-aa12-5ce27b0a5ad4",
+      "planId": "localauthentication-package",
+      "type": "risk",
+      "name": "沿用当前验证限制：SwiftPM 无法在 macOS host 上运行 iOS test bundle，因此只能编译测试代码，不能执行测试",
+      "description": "沿用当前验证限制：SwiftPM 无法在 macOS host 上运行 iOS test bundle，因此只能编译测试代码，不能执行测试",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "00647cb1-57c0-488c-a569-8ffba338cd4d",
+      "planId": "localauthentication-package",
+      "type": "out_of_scope",
+      "name": "不迁移 UserDefaults / 文件时间戳 / 磁盘空间等 Required Reason API；它们继续由 `STBaseProject/Sou...",
+      "description": "不迁移 UserDefaults / 文件时间戳 / 磁盘空间等 Required Reason API；它们继续由 `STBaseProject/Sources/PrivacyInfo.xcprivacy` 覆盖",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "898b2796-5a78-4d05-b0da-3f5f829395e6",
+      "planId": "localauthentication-package",
+      "type": "out_of_scope",
+      "name": "不重构 `STKeychainHelper` 的普通 Keychain API 命名",
+      "description": "不重构 `STKeychainHelper` 的普通 Keychain API 命名",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "98cb460f-4720-41f6-b509-2b44eab23fb2",
+      "planId": "localauthentication-package",
+      "type": "out_of_scope",
+      "name": "不修改 `STSecurityConfig` 的安全配置存储语义",
+      "description": "不修改 `STSecurityConfig` 的安全配置存储语义",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "5d3168f9-7bbd-4759-bab4-3e4b008de651",
+      "planId": "localauthentication-package",
+      "type": "out_of_scope",
+      "name": "不为已有宿主代码提供 `STKeychainHelper` 生物识别 API 的兼容别名",
+      "description": "不为已有宿主代码提供 `STKeychainHelper` 生物识别 API 的兼容别名",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "9014a184-d739-49bd-9fbd-ff20b650a4d5",
+      "planId": "localauthentication-package",
+      "type": "technology",
+      "name": "Swift",
+      "description": "Mentioned in localauthentication-package",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "fbbac21a-2c29-405c-9605-b1586f0669c1",
+      "planId": "stpermission-split-targets",
+      "type": "goal",
+      "name": "Plan: 将 STPermission 拆分为按需引入的独立权限包",
+      "description": "把 `STBaseProject` 中集中封装的具体权限 wrapper 拆出，复用已有独立权限包并为剩余权限新建独立包，使宿主 App 只依赖实际需要的权限模块，不再因引入 umbrella 而被动带入全部权限 API。",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "62b0c608-9a03-4009-ac53-c2a3f682d7ba",
+      "planId": "stpermission-split-targets",
+      "type": "constraint",
+      "name": "工作区根为 `/Users/song/Desktop/iOS/STBaseProject`；本轮 slug 为 `stpermission-split-t...",
+      "description": "工作区根为 `/Users/song/Desktop/iOS/STBaseProject`；本轮 slug 为 `stpermission-split-targets`",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "237e670d-d2b9-44c4-a628-e7665d9fb102",
+      "planId": "stpermission-split-targets",
+      "type": "constraint",
+      "name": "Architecture analysis",
+      "description": "Architecture analysis",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "a6252c68-dda9-4af1-b5f1-a8c806ade9e7",
+      "planId": "stpermission-split-targets",
+      "type": "constraint",
+      "name": "所有参与拆分的包统一以 iOS 16 为最低平台；`STContacts` / `STLocation` 从 iOS 13 升到 iOS 16，用户已确认...",
+      "description": "所有参与拆分的包统一以 iOS 16 为最低平台；`STContacts` / `STLocation` 从 iOS 13 升到 iOS 16，用户已确认接受该兼容性变化",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "90e3222c-827b-4387-8e9f-64d241f26b1e",
+      "planId": "stpermission-split-targets",
+      "type": "constraint",
+      "name": "`STCore` 保持 iOS 16 与现有实现不变，包括 `STBootstrap` 中的 `NSRecursiveLock.withLock`；不为此...",
+      "description": "`STCore` 保持 iOS 16 与现有实现不变，包括 `STBootstrap` 中的 `NSRecursiveLock.withLock`；不为此做 iOS 13 回退",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "6cdb940f-5c76-4424-8741-182d749af3bd",
+      "planId": "stpermission-split-targets",
+      "type": "constraint",
+      "name": "保留 `STCore` 的 `STPermission`、`STPermissionCenter`、`STPermissionKind`、`STPermi...",
+      "description": "保留 `STCore` 的 `STPermission`、`STPermissionCenter`、`STPermissionKind`、`STPermissionStatus`、`STPermissionError`、`STPermissionInfoPlist` 公共契约不变",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "33c9a4c5-2926-4c9c-91bd-a5d668ba8597",
+      "planId": "stpermission-split-targets",
+      "type": "constraint",
+      "name": "所有新增/修改包遵循现有 `Package.swift` 风格：package 名 = product 名 = target 名；本地依赖路径 `../S...",
+      "description": "所有新增/修改包遵循现有 `Package.swift` 风格：package 名 = product 名 = target 名；本地依赖路径 `../STBaseProject`；包含 `PrivacyInfo.xcprivacy` resource；Swift 5 语言模式",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "3178b1ca-32cc-459a-8599-f9ccdb133581",
+      "planId": "stpermission-split-targets",
+      "type": "constraint",
+      "name": "不做旧 wrapper 的兼容别名；宿主需改为依赖具体权限包",
+      "description": "不做旧 wrapper 的兼容别名；宿主需改为依赖具体权限包",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "8721d03e-2bfb-457c-b1e4-8211cbb0ae3a",
+      "planId": "stpermission-split-targets",
+      "type": "decision",
+      "name": "复用已有 `STContacts` / `STLocation` / `STMedia` 而非重新实现：复用现有业务逻辑，但需要在这些包内加 `STCor...",
+      "description": "复用已有 `STContacts` / `STLocation` / `STMedia` 而非重新实现：复用现有业务逻辑，但需要在这些包内加 `STCore` 依赖与状态映射",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "cdbb6542-e042-47ec-b23a-e9b4d2537763",
+      "planId": "stpermission-split-targets",
+      "type": "decision",
+      "name": "适配器放在各独立包内而非 umbrella：宿主只依赖需要的权限包即可通过 `STPermissionCenter` 注册；代价是修改三个现有包",
+      "description": "适配器放在各独立包内而非 umbrella：宿主只依赖需要的权限包即可通过 `STPermissionCenter` 注册；代价是修改三个现有包",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "7a3bb4ba-10c1-4ee5-8493-ce328789c92c",
+      "planId": "stpermission-split-targets",
+      "type": "decision",
+      "name": "剩余权限建 5 个独立包而非合并或扩展 `STMedia`：与现有“包名=product=target”形态一致，依赖边界清晰；代价是包数量增加",
+      "description": "剩余权限建 5 个独立包而非合并或扩展 `STMedia`：与现有“包名=product=target”形态一致，依赖边界清晰；代价是包数量增加",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "fb01ba46-96cb-4348-a572-ccbcd87873eb",
+      "planId": "stpermission-split-targets",
+      "type": "decision",
+      "name": "彻底删除 umbrella 中的旧 wrapper：避免兼容别名把全部权限包重新聚回 umbrella；代价是这是破坏性 API 变更，调用方需改 import",
+      "description": "彻底删除 umbrella 中的旧 wrapper：避免兼容别名把全部权限包重新聚回 umbrella；代价是这是破坏性 API 变更，调用方需改 import",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "88ff9ef6-f024-440c-9153-ccafb7af1100",
+      "planId": "stpermission-split-targets",
+      "type": "decision",
+      "name": "旧包升到 iOS 16 而非降低 `STCore`：改动最小且不动 `STCore` 并发实现；代价是 `STContacts` / `STLocatio...",
+      "description": "旧包升到 iOS 16 而非降低 `STCore`：改动最小且不动 `STCore` 并发实现；代价是 `STContacts` / `STLocation` 放弃 iOS 13 支持",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "ec2d9810-6ca0-43f3-8095-7bad679a777e",
+      "planId": "stpermission-split-targets",
+      "type": "risk",
+      "name": "`STContacts` / `STLocation` 升到 iOS 16 会影响其现有 iOS 13 消费者；用户已确认接受，实施前需再次提醒",
+      "description": "`STContacts` / `STLocation` 升到 iOS 16 会影响其现有 iOS 13 消费者；用户已确认接受，实施前需再次提醒",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "7525ad1b-5dd1-4b8d-801b-60aaf18b55c4",
+      "planId": "stpermission-split-targets",
+      "type": "risk",
+      "name": "状态映射存在边界：`STContacts` 的 iOS 18 `limited`、`STLocation` 的 always 升级路径、通知的 `prov...",
+      "description": "状态映射存在边界：`STContacts` 的 iOS 18 `limited`、`STLocation` 的 always 升级路径、通知的 `provisional` / `ephemeral`、ATT 的 `restricted`，都需要逐项测试",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "2f2278f0-9167-43a2-8449-508d5f0b5ecb",
+      "planId": "stpermission-split-targets",
+      "type": "risk",
+      "name": "独立包此前没有测试目录，新增测试与依赖会改变其仓库结构",
+      "description": "独立包此前没有测试目录，新增测试与依赖会改变其仓库结构",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "8020f106-92c2-4662-b4e2-5e2f5f0471f2",
+      "planId": "stpermission-split-targets",
+      "type": "risk",
+      "name": "未执行历史召回（本机未注入 recall CLI 路径）；本计划仅基于当前代码核验，没有依赖历史线索",
+      "description": "未执行历史召回（本机未注入 recall CLI 路径）；本计划仅基于当前代码核验，没有依赖历史线索",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "5f6eb172-bab0-4208-a90d-c685f785adfc",
+      "planId": "stpermission-split-targets",
+      "type": "risk",
+      "name": "示例二进制的符号检查依赖构建环境，若工具不可用则退化为依赖图检查并在交付说明中标注",
+      "description": "示例二进制的符号检查依赖构建环境，若工具不可用则退化为依赖图检查并在交付说明中标注",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "7a94f262-6fb3-48ca-b106-7964255649b2",
+      "planId": "stpermission-split-targets",
+      "type": "out_of_scope",
+      "name": "不新建 `STPermissionCompat` 兼容包",
+      "description": "不新建 `STPermissionCompat` 兼容包",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "8e363f5b-6c59-4c2e-b6cf-7991098f6bc9",
+      "planId": "stpermission-split-targets",
+      "type": "out_of_scope",
+      "name": "不扩展 `STMedia` 的相册读取能力",
+      "description": "不扩展 `STMedia` 的相册读取能力",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "26089f9a-4805-4f97-8f4b-925566d85322",
+      "planId": "stpermission-split-targets",
+      "type": "out_of_scope",
+      "name": "不修改 `STPermissionCenter` 的 plist 预检逻辑，也不改 `STCore` 的并发实现",
+      "description": "不修改 `STPermissionCenter` 的 plist 预检逻辑，也不改 `STCore` 的并发实现",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "d79e1bca-3406-4b7d-80df-e007218ebbe4",
+      "planId": "stpermission-split-targets",
+      "type": "out_of_scope",
+      "name": "不为 `bajoseekios` 等既有 App 做权限依赖迁移",
+      "description": "不为 `bajoseekios` 等既有 App 做权限依赖迁移",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "d938771d-7057-47e0-b201-8c5f02fe27a4",
+      "planId": "stpermission-split-targets",
+      "type": "out_of_scope",
+      "name": "不代宿主 App 填写 `Info.plist` 用途文案或 App Store Connect 隐私问卷",
+      "description": "不代宿主 App 填写 `Info.plist` 用途文案或 App Store Connect 隐私问卷",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "52fa26c5-7e87-4f34-9917-e62046055100",
+      "planId": "stpermission-split-targets",
+      "type": "technology",
+      "name": "Swift",
+      "description": "Mentioned in stpermission-split-targets",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    }
+  ],
+  "relations": [
+    {
+      "id": "d9bc7b67-a65d-402e-98a4-e6432916ca17",
+      "planId": "localauthentication-package",
+      "fromEntityId": "62902b5d-2ef0-4751-a941-147e77711b2a",
+      "toEntityId": "9c0754aa-6e54-4f45-8324-ff6897a07365",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "f06917e4-4c1c-4aa9-b421-f73420e5ebf3",
+      "planId": "localauthentication-package",
+      "fromEntityId": "42f341e5-9893-4eec-a916-9e4d8ac1d455",
+      "toEntityId": "9c0754aa-6e54-4f45-8324-ff6897a07365",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "0382d3ae-7197-4b79-87d7-3ea63601739d",
+      "planId": "localauthentication-package",
+      "fromEntityId": "27f00a5a-b090-46cb-bfc5-bec56794d567",
+      "toEntityId": "9c0754aa-6e54-4f45-8324-ff6897a07365",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "1cb290d0-f354-4049-9bc9-7b1ce0273343",
+      "planId": "localauthentication-package",
+      "fromEntityId": "e541c56f-51ae-4ed4-ae47-52c4e7f34614",
+      "toEntityId": "9c0754aa-6e54-4f45-8324-ff6897a07365",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "61aa184e-bdf3-48b8-ae51-016cc443179c",
+      "planId": "localauthentication-package",
+      "fromEntityId": "c61d8bfa-4e4c-40dc-80db-5bab297b543a",
+      "toEntityId": "9c0754aa-6e54-4f45-8324-ff6897a07365",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "a9d561ab-659e-4ea2-8420-3a670699e4ce",
+      "planId": "localauthentication-package",
+      "fromEntityId": "f7644dbe-ad18-4f8a-9a6c-d7132071e750",
+      "toEntityId": "9c0754aa-6e54-4f45-8324-ff6897a07365",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "d527fcf7-8b31-4778-9d79-3f6a92931d05",
+      "planId": "localauthentication-package",
+      "fromEntityId": "f2a563de-fee8-4602-82a2-3d952cdef0a2",
+      "toEntityId": "9c0754aa-6e54-4f45-8324-ff6897a07365",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "dcfb5e18-7107-42f4-92f0-c8412c08537b",
+      "planId": "localauthentication-package",
+      "fromEntityId": "4ad115b5-641a-4271-aa12-5ce27b0a5ad4",
+      "toEntityId": "9c0754aa-6e54-4f45-8324-ff6897a07365",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "622ec7a3-0efe-4ed2-9613-11c9b7b636e2",
+      "planId": "localauthentication-package",
+      "fromEntityId": "c65349d7-761b-4cd4-b06d-4ade19ce9896",
+      "toEntityId": "62902b5d-2ef0-4751-a941-147e77711b2a",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "c70e4ee5-d04c-4aa9-83e3-a194834b89a5",
+      "planId": "localauthentication-package",
+      "fromEntityId": "c65349d7-761b-4cd4-b06d-4ade19ce9896",
+      "toEntityId": "42f341e5-9893-4eec-a916-9e4d8ac1d455",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "18d1cd4c-38e9-4bde-ac9e-7f417549f17b",
+      "planId": "localauthentication-package",
+      "fromEntityId": "c65349d7-761b-4cd4-b06d-4ade19ce9896",
+      "toEntityId": "27f00a5a-b090-46cb-bfc5-bec56794d567",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "4c59ebbe-89ef-480d-80ce-596248013029",
+      "planId": "localauthentication-package",
+      "fromEntityId": "c65349d7-761b-4cd4-b06d-4ade19ce9896",
+      "toEntityId": "e541c56f-51ae-4ed4-ae47-52c4e7f34614",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "6a6cb9b1-dfaf-4b7a-bb8c-5ab98ffe7598",
+      "planId": "localauthentication-package",
+      "fromEntityId": "ad054577-3fae-4e7b-9596-64df1ed02764",
+      "toEntityId": "62902b5d-2ef0-4751-a941-147e77711b2a",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "560fa7d0-3114-4d75-9a9e-13bab2f4292d",
+      "planId": "localauthentication-package",
+      "fromEntityId": "ad054577-3fae-4e7b-9596-64df1ed02764",
+      "toEntityId": "42f341e5-9893-4eec-a916-9e4d8ac1d455",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "310bc18b-06b9-4d9f-a023-4072a5e6957f",
+      "planId": "localauthentication-package",
+      "fromEntityId": "ad054577-3fae-4e7b-9596-64df1ed02764",
+      "toEntityId": "27f00a5a-b090-46cb-bfc5-bec56794d567",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "144fbaaa-05d2-4eb5-b6e4-d30dd2ba6168",
+      "planId": "localauthentication-package",
+      "fromEntityId": "ad054577-3fae-4e7b-9596-64df1ed02764",
+      "toEntityId": "e541c56f-51ae-4ed4-ae47-52c4e7f34614",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "0536bce2-5953-4f1c-b081-71e7fd76f5ed",
+      "planId": "localauthentication-package",
+      "fromEntityId": "12d65bb6-00ea-4f48-bcc1-7e3bebed1dc2",
+      "toEntityId": "62902b5d-2ef0-4751-a941-147e77711b2a",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "db645b94-86ff-45d6-8ae3-60f57f31a46c",
+      "planId": "localauthentication-package",
+      "fromEntityId": "12d65bb6-00ea-4f48-bcc1-7e3bebed1dc2",
+      "toEntityId": "42f341e5-9893-4eec-a916-9e4d8ac1d455",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "7ddc021c-d025-469a-aabd-22b27d445040",
+      "planId": "localauthentication-package",
+      "fromEntityId": "12d65bb6-00ea-4f48-bcc1-7e3bebed1dc2",
+      "toEntityId": "27f00a5a-b090-46cb-bfc5-bec56794d567",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "e7691e45-c5b9-4c8b-a7d3-4cce795397fa",
+      "planId": "localauthentication-package",
+      "fromEntityId": "12d65bb6-00ea-4f48-bcc1-7e3bebed1dc2",
+      "toEntityId": "e541c56f-51ae-4ed4-ae47-52c4e7f34614",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "938bdbc4-359d-4901-954b-91efbaa1e59c",
+      "planId": "localauthentication-package",
+      "fromEntityId": "c2358d5f-f503-408f-8c14-603d5d274b27",
+      "toEntityId": "62902b5d-2ef0-4751-a941-147e77711b2a",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "de7e36aa-1690-4592-8d42-6b89ce8f6926",
+      "planId": "localauthentication-package",
+      "fromEntityId": "c2358d5f-f503-408f-8c14-603d5d274b27",
+      "toEntityId": "42f341e5-9893-4eec-a916-9e4d8ac1d455",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "aa2b7fa5-f2eb-448d-8416-72d30d2a50a5",
+      "planId": "localauthentication-package",
+      "fromEntityId": "c2358d5f-f503-408f-8c14-603d5d274b27",
+      "toEntityId": "27f00a5a-b090-46cb-bfc5-bec56794d567",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "67228985-fb87-45d9-9c8e-1b270842a1a8",
+      "planId": "localauthentication-package",
+      "fromEntityId": "c2358d5f-f503-408f-8c14-603d5d274b27",
+      "toEntityId": "e541c56f-51ae-4ed4-ae47-52c4e7f34614",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "6b018488-f14a-4ee1-927c-7f3cb15b07b7",
+      "planId": "localauthentication-package",
+      "fromEntityId": "cf204b84-c6e6-4dd9-a6aa-649dcf8755c2",
+      "toEntityId": "62902b5d-2ef0-4751-a941-147e77711b2a",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "8a15e6c8-5386-403b-9449-a8cfcae6bf96",
+      "planId": "localauthentication-package",
+      "fromEntityId": "cf204b84-c6e6-4dd9-a6aa-649dcf8755c2",
+      "toEntityId": "42f341e5-9893-4eec-a916-9e4d8ac1d455",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "8cdc518b-9c6f-4164-b9b0-7dff5b4d94dc",
+      "planId": "localauthentication-package",
+      "fromEntityId": "cf204b84-c6e6-4dd9-a6aa-649dcf8755c2",
+      "toEntityId": "27f00a5a-b090-46cb-bfc5-bec56794d567",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "2265d24e-ede9-4832-a13c-eaaba507ffdd",
+      "planId": "localauthentication-package",
+      "fromEntityId": "cf204b84-c6e6-4dd9-a6aa-649dcf8755c2",
+      "toEntityId": "e541c56f-51ae-4ed4-ae47-52c4e7f34614",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "2290b2db-437c-4d52-b2c7-f715c3e8bc43",
+      "planId": "localauthentication-package",
+      "fromEntityId": "dd6b7dc0-8a20-44f8-8dad-74f39108c46c",
+      "toEntityId": "62902b5d-2ef0-4751-a941-147e77711b2a",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "3ad07588-e98c-4ded-8cb0-0e2c982b17e1",
+      "planId": "localauthentication-package",
+      "fromEntityId": "dd6b7dc0-8a20-44f8-8dad-74f39108c46c",
+      "toEntityId": "42f341e5-9893-4eec-a916-9e4d8ac1d455",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "cf728aa0-64e6-4bac-b50e-f1cef3c5312e",
+      "planId": "localauthentication-package",
+      "fromEntityId": "dd6b7dc0-8a20-44f8-8dad-74f39108c46c",
+      "toEntityId": "27f00a5a-b090-46cb-bfc5-bec56794d567",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "cadeddc0-8bdd-4a24-98b8-43c09bbbc97a",
+      "planId": "localauthentication-package",
+      "fromEntityId": "dd6b7dc0-8a20-44f8-8dad-74f39108c46c",
+      "toEntityId": "e541c56f-51ae-4ed4-ae47-52c4e7f34614",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.633Z"
+    },
+    {
+      "id": "0d526133-d1a2-4a94-b3a2-c1d41537a812",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "8721d03e-2bfb-457c-b1e4-8211cbb0ae3a",
+      "toEntityId": "fbbac21a-2c29-405c-9605-b1586f0669c1",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "23847dbb-60c3-4138-8b35-d5aa0821cafd",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "cdbb6542-e042-47ec-b23a-e9b4d2537763",
+      "toEntityId": "fbbac21a-2c29-405c-9605-b1586f0669c1",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "f1dd51ae-ab3f-4546-89ec-a04d13a62453",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "7a3bb4ba-10c1-4ee5-8493-ce328789c92c",
+      "toEntityId": "fbbac21a-2c29-405c-9605-b1586f0669c1",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "895abfac-b337-46d2-a275-1ff2c82e6115",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "fb01ba46-96cb-4348-a572-ccbcd87873eb",
+      "toEntityId": "fbbac21a-2c29-405c-9605-b1586f0669c1",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "bcdfba0f-0b59-4d79-9eec-7bfdeac9e51e",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "88ff9ef6-f024-440c-9153-ccafb7af1100",
+      "toEntityId": "fbbac21a-2c29-405c-9605-b1586f0669c1",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "beef5381-8327-471d-b760-4ecaa3fcbb4e",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "ec2d9810-6ca0-43f3-8095-7bad679a777e",
+      "toEntityId": "fbbac21a-2c29-405c-9605-b1586f0669c1",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "751183f8-0169-461e-900e-05daeda2496f",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "7525ad1b-5dd1-4b8d-801b-60aaf18b55c4",
+      "toEntityId": "fbbac21a-2c29-405c-9605-b1586f0669c1",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "b97467ea-3f5e-44f1-8dc4-f331ebe3db16",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "2f2278f0-9167-43a2-8449-508d5f0b5ecb",
+      "toEntityId": "fbbac21a-2c29-405c-9605-b1586f0669c1",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "eb3a2e86-c66e-4aee-bba8-0063b003d281",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "8020f106-92c2-4662-b4e2-5e2f5f0471f2",
+      "toEntityId": "fbbac21a-2c29-405c-9605-b1586f0669c1",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "7a74132b-9443-4826-a035-1425d2109c15",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "5f6eb172-bab0-4208-a90d-c685f785adfc",
+      "toEntityId": "fbbac21a-2c29-405c-9605-b1586f0669c1",
+      "relation": "addresses",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "30f0d376-19ae-4017-9a6e-9ed1e34402a4",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "62b0c608-9a03-4009-ac53-c2a3f682d7ba",
+      "toEntityId": "8721d03e-2bfb-457c-b1e4-8211cbb0ae3a",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "1fa3c85d-bc51-43c5-b2c4-1f493390803a",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "62b0c608-9a03-4009-ac53-c2a3f682d7ba",
+      "toEntityId": "cdbb6542-e042-47ec-b23a-e9b4d2537763",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "891ad299-9e28-409e-995f-f8dd8e29d34f",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "62b0c608-9a03-4009-ac53-c2a3f682d7ba",
+      "toEntityId": "7a3bb4ba-10c1-4ee5-8493-ce328789c92c",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "6eac36a8-d41a-4509-a4cf-dcf0983ba024",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "62b0c608-9a03-4009-ac53-c2a3f682d7ba",
+      "toEntityId": "fb01ba46-96cb-4348-a572-ccbcd87873eb",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "43d842ca-0474-4e0f-b952-32e5f86b1d47",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "62b0c608-9a03-4009-ac53-c2a3f682d7ba",
+      "toEntityId": "88ff9ef6-f024-440c-9153-ccafb7af1100",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "bad4327f-1785-43b7-a759-f21f66284c8c",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "237e670d-d2b9-44c4-a628-e7665d9fb102",
+      "toEntityId": "8721d03e-2bfb-457c-b1e4-8211cbb0ae3a",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "408911db-d707-4d68-8133-b77ae8b0a4ee",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "237e670d-d2b9-44c4-a628-e7665d9fb102",
+      "toEntityId": "cdbb6542-e042-47ec-b23a-e9b4d2537763",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "2a7f248a-0551-4b80-9438-abebd901f6d2",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "237e670d-d2b9-44c4-a628-e7665d9fb102",
+      "toEntityId": "7a3bb4ba-10c1-4ee5-8493-ce328789c92c",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "0207a36e-5599-4885-b540-0da5135c2bcf",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "237e670d-d2b9-44c4-a628-e7665d9fb102",
+      "toEntityId": "fb01ba46-96cb-4348-a572-ccbcd87873eb",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "c6b06db3-9752-41a8-bf98-d564bdc1ab58",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "237e670d-d2b9-44c4-a628-e7665d9fb102",
+      "toEntityId": "88ff9ef6-f024-440c-9153-ccafb7af1100",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "cb0f966f-7d5b-435e-8170-98f44e91a61f",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "a6252c68-dda9-4af1-b5f1-a8c806ade9e7",
+      "toEntityId": "8721d03e-2bfb-457c-b1e4-8211cbb0ae3a",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "bc38eda9-f3ba-4be3-bbdf-a732178a0a96",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "a6252c68-dda9-4af1-b5f1-a8c806ade9e7",
+      "toEntityId": "cdbb6542-e042-47ec-b23a-e9b4d2537763",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "398addcb-4776-4fc2-bf7d-8886bb11f78e",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "a6252c68-dda9-4af1-b5f1-a8c806ade9e7",
+      "toEntityId": "7a3bb4ba-10c1-4ee5-8493-ce328789c92c",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "0ad3b92b-1357-4962-a6be-59dc460d76ce",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "a6252c68-dda9-4af1-b5f1-a8c806ade9e7",
+      "toEntityId": "fb01ba46-96cb-4348-a572-ccbcd87873eb",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "03eeea4d-3927-4185-af15-5dbb9f1ec359",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "a6252c68-dda9-4af1-b5f1-a8c806ade9e7",
+      "toEntityId": "88ff9ef6-f024-440c-9153-ccafb7af1100",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "2be774fc-0836-4ecf-ae09-1af525699972",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "90e3222c-827b-4387-8e9f-64d241f26b1e",
+      "toEntityId": "8721d03e-2bfb-457c-b1e4-8211cbb0ae3a",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "f89eeb89-4b80-42d6-8077-80aa67da52bb",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "90e3222c-827b-4387-8e9f-64d241f26b1e",
+      "toEntityId": "cdbb6542-e042-47ec-b23a-e9b4d2537763",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "6a62210d-9d58-4b8b-ad05-7b756acefbc2",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "90e3222c-827b-4387-8e9f-64d241f26b1e",
+      "toEntityId": "7a3bb4ba-10c1-4ee5-8493-ce328789c92c",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "e3177bb1-6ca4-4011-bd90-d17d81343cdc",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "90e3222c-827b-4387-8e9f-64d241f26b1e",
+      "toEntityId": "fb01ba46-96cb-4348-a572-ccbcd87873eb",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "0ff889e7-e35d-438a-8806-299e11e895ff",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "90e3222c-827b-4387-8e9f-64d241f26b1e",
+      "toEntityId": "88ff9ef6-f024-440c-9153-ccafb7af1100",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "11caaa3a-f794-4164-975f-81b5afce04c3",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "6cdb940f-5c76-4424-8741-182d749af3bd",
+      "toEntityId": "8721d03e-2bfb-457c-b1e4-8211cbb0ae3a",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "980be2dd-42ae-401a-bb2c-1e9eaa0fe14a",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "6cdb940f-5c76-4424-8741-182d749af3bd",
+      "toEntityId": "cdbb6542-e042-47ec-b23a-e9b4d2537763",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "db0f00a3-2be7-4c79-81f8-d6ab3ae51fd2",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "6cdb940f-5c76-4424-8741-182d749af3bd",
+      "toEntityId": "7a3bb4ba-10c1-4ee5-8493-ce328789c92c",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "3049805b-c92b-427c-b6ef-a8723d440212",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "6cdb940f-5c76-4424-8741-182d749af3bd",
+      "toEntityId": "fb01ba46-96cb-4348-a572-ccbcd87873eb",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "9abff1ea-1ba1-4fe2-9f88-59eef6c2e5de",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "6cdb940f-5c76-4424-8741-182d749af3bd",
+      "toEntityId": "88ff9ef6-f024-440c-9153-ccafb7af1100",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "19bd7b4d-0030-411f-9ee8-e8c2554da97d",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "33c9a4c5-2926-4c9c-91bd-a5d668ba8597",
+      "toEntityId": "8721d03e-2bfb-457c-b1e4-8211cbb0ae3a",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "77777fc2-c83b-47f5-b6a0-782ef76e3704",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "33c9a4c5-2926-4c9c-91bd-a5d668ba8597",
+      "toEntityId": "cdbb6542-e042-47ec-b23a-e9b4d2537763",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "0364dee1-cb35-48ed-884c-9abd4632ed8e",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "33c9a4c5-2926-4c9c-91bd-a5d668ba8597",
+      "toEntityId": "7a3bb4ba-10c1-4ee5-8493-ce328789c92c",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "7682cd03-163b-452f-b9b8-aad40f058e88",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "33c9a4c5-2926-4c9c-91bd-a5d668ba8597",
+      "toEntityId": "fb01ba46-96cb-4348-a572-ccbcd87873eb",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "00804c45-7d0b-4ea3-b12b-8fca4754a776",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "33c9a4c5-2926-4c9c-91bd-a5d668ba8597",
+      "toEntityId": "88ff9ef6-f024-440c-9153-ccafb7af1100",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "9917ee23-37e4-48b3-88bf-87db61dbb2d5",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "3178b1ca-32cc-459a-8599-f9ccdb133581",
+      "toEntityId": "8721d03e-2bfb-457c-b1e4-8211cbb0ae3a",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "54ce0617-4bae-4163-b70e-0278ee32df08",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "3178b1ca-32cc-459a-8599-f9ccdb133581",
+      "toEntityId": "cdbb6542-e042-47ec-b23a-e9b4d2537763",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "0dabb391-2eae-4b0d-9e7c-884dfa9ef5e3",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "3178b1ca-32cc-459a-8599-f9ccdb133581",
+      "toEntityId": "7a3bb4ba-10c1-4ee5-8493-ce328789c92c",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "b6f9d5f1-ef5c-4d6d-aa6c-c20ba49ea2c6",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "3178b1ca-32cc-459a-8599-f9ccdb133581",
+      "toEntityId": "fb01ba46-96cb-4348-a572-ccbcd87873eb",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    },
+    {
+      "id": "70859328-a20e-46d7-89ef-ff0d6fbdafab",
+      "planId": "stpermission-split-targets",
+      "fromEntityId": "3178b1ca-32cc-459a-8599-f9ccdb133581",
+      "toEntityId": "88ff9ef6-f024-440c-9153-ccafb7af1100",
+      "relation": "constrains",
+      "properties": {},
+      "createdAt": "2026-12-19T02:37:16.642Z"
+    }
+  ],
+  "chunks": [
+    {
+      "id": "658b44f9-f1d1-42e6-9b9b-8f7e7e7857af",
+      "planId": "localauthentication-package",
+      "section": "goal",
+      "text": "把 `LocalAuthentication` 和生物识别 Keychain 访问从 `STBaseProject/Sources` 移出到独立 `STBiometric` 包，使宿主 App 引入 `STBaseProject` 不再需要配置 `NSFaceIDUsageDescription`。",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/localauthentication-package",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "16d322f0-b2cc-48e1-9817-62ca67416d6d",
+      "planId": "localauthentication-package",
+      "section": "approach",
+      "text": "1. 修改 `STKeychainHelper.swift`：删除 `import LocalAuthentication`；从 `STKeychainAccessControl` 删除 `.biometricAny`、`.biometricCurrentSet`、`.devicePasscode`、`.biometricAnyOrDevicePasscode`、`.biometricCurrentSetOrDevicePasscode` 等分支；删除 `st_loadData(authenticationContext:authenticationPrompt:)` 的两个认证参数；删除 `st_isBiometricAvailable()`、`st_getBiometricType()`、`st_saveWithBiometric()`、`st_loadWithBiometric()`。\n2. 新建 `/Users/song/Desktop/iOS/STBiometric/`：包含 `Package.swift`、`Sources/STBiometric/STBiometricHelper.swift`、`Sources/STBiometric/PrivacyInfo.xcprivacy`、`Tests/STBiometricTests/`。\n3. `STBiometricHelper` 自行使用 `LAContext` 与 Keychain 实现可用性查询、生物识别类型查询、带 `biometryCurrentSet` access control 的保存与读取；错误信息使用新包自己的 `STBiometricError`（可遵循 `STErrorConvertible`）。\n4. 为新包添加测试，覆盖错误描述与 `LABiometryType` / 授权状态码映射等可离线验证部分；`STBaseProject` 侧仅保证普通 Keychain 与错误桥接测试仍编译通过。\n5. 验证 `STBaseProject/Sources` 中不再出现 `LocalAuthentication`、`LAContext`、biometric access control 相关标识。",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/localauthentication-package",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "45f3c555-a7f0-4e65-9c39-5a8f537a3f90",
+      "planId": "localauthentication-package",
+      "section": "decisions",
+      "text": "- 只拆生物识别而非整个 Keychain：避免 `STSecurityConfig` 反向依赖设备能力包，也避免把 LocalAuthentication 重新带回 umbrella。\n- 新包依赖 `STCore` 而非 `STBaseProject`：与已拆出的权限包保持一致，同时避免把骨架重新拖入宿主依赖图。\n- 新包自建 Keychain 读写实现而非复用 `STKeychainHelper`：避免依赖 umbrella；代价是与骨架中的普通 Keychain 有少量实现重复。\n- 保留 `STKeychainError` 的 biometric case：减少错误桥接与现有测试的改动；代价是少量未使用 case。",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/localauthentication-package",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "042675f7-9408-40fb-bf3c-ca56f4faf737",
+      "planId": "localauthentication-package",
+      "section": "constraints",
+      "text": "- Architecture analysis: `.plan-reviews/localauthentication-package/architecture-analysis.md`。\n- 新包命名为 `STBiometric`，遵循 package 名 = product 名 = target 名；平台 iOS 16；依赖 `STCore`，不依赖 `STBaseProject` umbrella。\n- `STBaseProject/Sources/STSecurity/STKeychainHelper.swift` 继续保留普通 Keychain 能力，`STSecurityConfig.swift` 的现有读写行为不变。\n- 骨架内不再出现 `import LocalAuthentication`、`LAContext`，也不保留 biometric / devicePasscode 等会触发系统身份验证弹窗的 Keychain access control 分支。\n- 这是破坏性 API 变更：旧的 `STKeychainHelper` 生物识别方法与认证上下文参数不再从 `STBaseProject` 暴露。\n- `STKeychainError` 的 biometric 相关 case 可保留在骨架内以兼容现有错误桥接测试，但不再由骨架内代码抛出。",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/localauthentication-package",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "6a8ec00d-8f8d-4349-8317-2aaa1887a224",
+      "planId": "localauthentication-package",
+      "section": "risks",
+      "text": "- `STKeychainError.biometricNotAvailable` 等 case 在骨架中残留但不再抛出。\n- 新包复制了少量 Keychain 查询代码，后续普通 Keychain 行为变更时需要同步确认。\n- 未做真实设备 Face ID / Touch ID 运行验证；`NSFaceIDUsageDescription` 的实际系统弹窗行为需宿主集成后验证。\n- 沿用当前验证限制：SwiftPM 无法在 macOS host 上运行 iOS test bundle，因此只能编译测试代码，不能执行测试。",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/localauthentication-package",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "9a1fd009-8d4a-4eac-9cf5-2f362d19aa50",
+      "planId": "localauthentication-package",
+      "section": "validation",
+      "text": "- 在 iOS 模拟器目标下执行 `xcrun swift build --build-tests` 验证 `STBaseProject` 与 `STBiometric` 均编译通过。\n- 全量搜索 `STBaseProject/Sources`：`LocalAuthentication`、`LAContext`、`biometryAny`、`biometryCurrentSet`、`devicePasscode` 应为 0 命中。\n- 执行 `STBaseProjectTests` 中错误桥接相关测试的编译验证；若 host 环境无法运行 iOS 测试，明确记录为未运行。\n- 检查新包 `PrivacyInfo.xcprivacy` 随 target 声明为 resource，并说明宿主使用 `STBiometric` 时需自行配置 `NSFaceIDUsageDescription`。",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/localauthentication-package",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "0428f81b-52ed-4239-adcc-f50cf0c36e4f",
+      "planId": "localauthentication-package",
+      "section": "architecture_analysis",
+      "text": "# 架构分析 — localauthentication-package\n\n## 涉及文件\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STSecurity/STKeychainHelper.swift` — 同时承载普通 Keychain 读写与 LocalAuthentication / 生物识别 Keychain 访问；`import LocalAuthentication`，定义 `STKeychainAccessControl` 的 biometric / devicePasscode 分支，提供 `st_loadData(authenticationContext:authenticationPrompt:)`、`st_isBiometricAvailable()`、`st_getBiometricType()`、`st_saveWithBiometric()`、`st_loadWithBiometric()`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STSecurity/STSecurityConfig.swift` — 内部使用 `STKeychainHelper.st_loadData` / `st_saveData` / `st_delete` 读写安全配置，均不传 `authenticationContext`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STError/STErrorBridge.swift` — `extension STKeychainError: STErrorConvertible`，依赖 `STKeychainError` 类型。\n- `/Users/song/Desktop/iOS/STBaseProject/Package.swift` — `STBaseProject` umbrella 以 `path: \"Sources\"` 编译 `Sources/STSecurity`，因此 `LocalAuthentication` 随 umbrella 进入宿主依赖图。\n- `/Users/song/Desktop/iOS/STBaseProject/Tests/STBaseProjectTests/STErrorBridgeTests.swift` — 测试 `STKeychainError` 映射。\n\n## 调用链\n```\nSTSecurityConfig.load()\n  → STKeychainHelper.st_loadData(key)  // 不传 authenticationContext，普通 Keychain 读取\n      → SecItemCopyMatching(query)\n\n宿主调用生物识别读取\n  → STKeychainHelper.st_loadWithBiometric(key, reason)\n      → STKeychainHelper.st_isBiometricAvailable()\n          → LAContext.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics)\n      → LAContext()\n      → STKeychainHelper.st_loadData(..., authenticationContext: context, authenticationPrompt: reason)\n          → context.localizedReason = reason\n          → SecItemCopyMatching(query)  // accessControl 为 biometricCurrentSet 时触发系统生物识别验证\n```\n\n## 修改影响面\n- 修改 `STKeychainHelper.swift` 移除 `import LocalAuthentication` 与 biometric access control 分支：会影响 `STSecurityConfig.swift` 的普通 Keychain 调用（需保持 `st_loadData` / `st_saveData` / `st_delete` 签名中非认证参数不变）、`STErrorBridge.swift` 的 `STKeychainError` 映射，以及 `STErrorBridgeTests.swift`。\n- 新增独立包承载生物识别能力：新包需要自己的 Keychain 读取实现或依赖一个不含 LocalAuthentication 的 Keychain 模块；若依赖 `STBaseProject` umbrella 会把 LocalAuthentication 重新带回宿主依赖图。\n- 若把整个 `STKeychainHelper.swift` 搬到新包：`STSecurityConfig.swift` 将需要依赖新包，形成骨架反向依赖设备能力包，与“宿主引入 STBaseProject 零权限配置”冲突。\n\n## 潜在风险（若有）\n- `STKeychainAccessControl` 中即使不显式使用 `LAContext`，biometric / devicePasscode 分支仍会让 Keychain 在系统层触发 Face ID / Touch ID / 密码验证；仅删除 `import LocalAuthentication` 和四个生物识别方法不足以达到零配置，需同时处理这些 access control 分支。\n- `STKeychainError.biometricNotAvailable` 在移走生物识别方法后可能变成未使用 case，但保留不影响编译。\n",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/localauthentication-package",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "1e0b85c8-2ace-4f4f-8035-74245c9d9410",
+      "planId": "localauthentication-package",
+      "section": "full",
+      "text": "Title: Plan: 将 LocalAuthentication / 生物识别拆为独立 STBiometric 包\nGoal: 把 `LocalAuthentication` 和生物识别 Keychain 访问从 `STBaseProject/Sources` 移出到独立 `STBiometric` 包，使宿主 App 引入 `STBaseProject` 不再需要配置 `NSFaceIDUsageDescription`。\nApproach: 1. 修改 `STKeychainHelper.swift`：删除 `import LocalAuthentication`；从 `STKeychainAccessControl` 删除 `.biometricAny`、`.biometricCurrentSet`、`.devicePasscode`、`.biometricAnyOrDevicePasscode`、`.biometricCurrentSetOrDevicePasscode` 等分支；删除 `st_loadData(authenticationContext:authenticationPrompt:)` 的两个认证参数；删除 `st_isBiometricAvailable()`、`st_getBiometricType()`、`st_saveWithBiometric()`、`st_loadWithBiometric()`。\n2. 新建 `/Users/song/Desktop/iOS/STBiometric/`：包含 `Package.swift`、`Sources/STBiometric/STBiometricHelper.swift`、`Sources/STBiometric/PrivacyInfo.xcprivacy`、`Tests/STBiometricTests/`。\n3. `STBiometricHelper` 自行使用 `LAContext` 与 Keychain 实现可用性查询、生物识别类型查询、带 `biometryCurrentSet` access control 的保存与读取；错误信息使用新包自己的 `STBiometricError`（可遵循 `STErrorConvertible`）。\n4. 为新包添加测试，覆盖错误描述与 `LABiometryType` / 授权状态码映射等可离线验证部分；`STBaseProject` 侧仅保证普通 Keychain 与错误桥接测试仍编译通过。\n5. 验证 `STBaseProject/Sources` 中不再出现 `LocalAuthentication`、`LAContext`、biometric access control 相关标识。\nDecisions: - 只拆生物识别而非整个 Keychain：避免 `STSecurityConfig` 反向依赖设备能力包，也避免把 LocalAuthentication 重新带回 umbrella。\n- 新包依赖 `STCore` 而非 `STBaseProject`：与已拆出的权限包保持一致，同时避免把骨架重新拖入宿主依赖图。\n- 新包自建 Keychain 读写实现而非复用 `STKeychainHelper`：避免依赖 umbrella；代价是与骨架中的普通 Keychain 有少量实现重复。\n- 保留 `STKeychainError` 的 biometric case：减少错误桥接与现有测试的改动；代价是少量未使用 case。\nArchitecture analysis: # 架构分析 — localauthentication-package\n\n## 涉及文件\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STSecurity/STKeychainHelper.swift` — 同时承载普通 Keychain 读写与 LocalAuthentication / 生物识别 Keychain 访问；`import LocalAuthentication`，定义 `STKeychainAccessControl` 的 biometric / devicePasscode 分支，提供 `st_loadData(authenticationContext:authenticationPrompt:)`、`st_isBiometricAvailable()`、`st_getBiometricType()`、`st_saveWithBiometric()`、`st_loadWithBiometric()`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STSecurity/STSecurityConfig.swift` — 内部使用 `STKeychainHelper.st_loadData` / `st_saveData` / `st_delete` 读写安全配置，均不传 `authenticationContext`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STError/STErrorBridge.swift` — `extension STKeychainError: STErrorConvertible`，依赖 `STKeychainError` 类型。\n- `/Users/song/Desktop/iOS/STBaseProject/Package.swift` — `STBaseProject` umbrella 以 `path: \"Sources\"` 编译 `Sources/STSecurity`，因此 `LocalAuthentication` 随 umbrella 进入宿主依赖图。\n- `/Users/song/Desktop/iOS/STBaseProject/Tests/STBaseProjectTests/STErrorBridgeTests.swift` — 测试 `STKeychainError` 映射。\n\n## 调用链\n```\nSTSecurityConfig.load()\n  → STKeychainHelper.st_loadData(key)  // 不传 authenticationContext，普通 Keychain 读取\n      → SecItemCopyMatching(query)\n\n宿主调用生物识别读取\n  → STKeychainHelper.st_loadWithBiometric(key, reason)\n      → STKeychainHelper.st_isBiometricAvailable()\n          → LAContext.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics)\n      → LAContext()\n      → STKeychainHelper.st_loadData(..., authenticationContext: context, authenticationPrompt: reason)\n          → context.localizedReason = reason\n          → SecItemCopyMatching(query)  // accessControl 为 biometricCurrentSet 时触发系统生物识别验证\n```\n\n## 修改影响面\n- 修改 `STKeychainHelper.swift` 移除 `import LocalAuthentication` 与 biometric access control 分支：会影响 `STSecurityConfig.swift` 的普通 Keychain 调用（需保持 `st_loadData` / `st_saveData` / `st_delete` 签名中非认证参数不变）、`STErrorBridge.swift` 的 `STKeychainError` 映射，以及 `STErrorBridgeTests.swift`。\n- 新增独立包承载生物识别能力：新包需要自己的 Keychain 读取实现或依赖一个不含 LocalAuthentication 的 Keychain 模块；若依赖 `STBaseProject` umbrella 会把 LocalAuthentication 重新带回宿主依赖图。\n- 若把整个 `STKeychainHelper.swift` 搬到新包：`STSecurityConfig.swift` 将需要依赖新包，形成骨架反向依赖设备能力包，与“宿主引入 STBaseProject 零权限配置”冲突。\n\n## 潜在风险（若有）\n- `STKeychainAccessControl` 中即使不显式使用 `LAContext`，biometric / devicePasscode 分支仍会让 Keychain 在系统层触发 Face ID / Touch ID / 密码验证；仅删除 `import LocalAuthentication` 和四个生物识别方法不足以达到零配置，需同时处理这些 access control 分支。\n- `STKeychainError.biometricNotAvailable` 在移走生物识别方法后可能变成未使用 case，但保留不影响编译。\n\n\n\n\n",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/localauthentication-package",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "d1b41d84-ff88-425d-b8e3-89d1b8db4b74",
+      "planId": "stpermission-split-targets",
+      "section": "goal",
+      "text": "把 `STBaseProject` 中集中封装的具体权限 wrapper 拆出，复用已有独立权限包并为剩余权限新建独立包，使宿主 App 只依赖实际需要的权限模块，不再因引入 umbrella 而被动带入全部权限 API。",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/stpermission-split-targets",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "255bb0c6-1dd8-481f-89c2-b46c8d1ac931",
+      "planId": "stpermission-split-targets",
+      "section": "approach",
+      "text": "1. 从 `STBaseProject` 删除 `Sources/STPermission` 整个目录，并删除 `Tests/STBaseProjectTests/STPermissionTests.swift`；`STBaseProject` umbrella 不再包含任何具体权限 wrapper，`Package.swift` 的 target 路径与 `exclude: [\"STCore\"]` 保持不变。\n2. 修改现有独立包 `STContacts`、`STLocation`、`STMedia`：平台升到 iOS 16，依赖 `STBaseProject` 的 `STCore` product，并在各自包内新增遵循 `STPermission` 的薄适配器，复用现有服务/管理器实现，映射各自状态枚举到 `STPermissionStatus`，声明对应的 `requiredInfoPlistKeys`。\n3. `STMedia` 只保留相册写入权限适配（`NSPhotoLibraryAddUsageDescription`），不扩展读取能力。\n4. 在 `/Users/song/Desktop/iOS/` 下新建 5 个独立包，每包单 target、依赖 `STCore` 并提供 `STPermission` 适配器：`STCamera`（`NSCameraUsageDescription`）、`STMicrophone`（`NSMicrophoneUsageDescription`）、`STNotification`（无需 plist key）、`STTracking`（`NSUserTrackingUsageDescription`）、`STPhotoLibrary`（仅读取，`NSPhotoLibraryUsageDescription`）。\n5. 把原先 umbrella 中的 wrapper 测试迁移/重写为各独立包内的测试；`Tests/STCoreTests/STPermissionTests.swift` 保持不动。",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/stpermission-split-targets",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "248abbe3-b9aa-43b0-a104-7bdc3ed83bad",
+      "planId": "stpermission-split-targets",
+      "section": "decisions",
+      "text": "- 复用已有 `STContacts` / `STLocation` / `STMedia` 而非重新实现：复用现有业务逻辑，但需要在这些包内加 `STCore` 依赖与状态映射。\n- 适配器放在各独立包内而非 umbrella：宿主只依赖需要的权限包即可通过 `STPermissionCenter` 注册；代价是修改三个现有包。\n- 剩余权限建 5 个独立包而非合并或扩展 `STMedia`：与现有“包名=product=target”形态一致，依赖边界清晰；代价是包数量增加。\n- 彻底删除 umbrella 中的旧 wrapper：避免兼容别名把全部权限包重新聚回 umbrella；代价是这是破坏性 API 变更，调用方需改 import。\n- 旧包升到 iOS 16 而非降低 `STCore`：改动最小且不动 `STCore` 并发实现；代价是 `STContacts` / `STLocation` 放弃 iOS 13 支持。",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/stpermission-split-targets",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "7c93167d-876a-4dc8-b2d0-a8d29dd60a29",
+      "planId": "stpermission-split-targets",
+      "section": "constraints",
+      "text": "- 工作区根为 `/Users/song/Desktop/iOS/STBaseProject`；本轮 slug 为 `stpermission-split-targets`。\n- Architecture analysis: `.plan-reviews/stpermission-split-targets/architecture-analysis.md`。\n- 所有参与拆分的包统一以 iOS 16 为最低平台；`STContacts` / `STLocation` 从 iOS 13 升到 iOS 16，用户已确认接受该兼容性变化。\n- `STCore` 保持 iOS 16 与现有实现不变，包括 `STBootstrap` 中的 `NSRecursiveLock.withLock`；不为此做 iOS 13 回退。\n- 保留 `STCore` 的 `STPermission`、`STPermissionCenter`、`STPermissionKind`、`STPermissionStatus`、`STPermissionError`、`STPermissionInfoPlist` 公共契约不变。\n- 所有新增/修改包遵循现有 `Package.swift` 风格：package 名 = product 名 = target 名；本地依赖路径 `../STBaseProject`；包含 `PrivacyInfo.xcprivacy` resource；Swift 5 语言模式。\n- 不做旧 wrapper 的兼容别名；宿主需改为依赖具体权限包。",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/stpermission-split-targets",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "3af18674-627c-4904-99b9-854da34bf493",
+      "planId": "stpermission-split-targets",
+      "section": "risks",
+      "text": "- `STContacts` / `STLocation` 升到 iOS 16 会影响其现有 iOS 13 消费者；用户已确认接受，实施前需再次提醒。\n- 状态映射存在边界：`STContacts` 的 iOS 18 `limited`、`STLocation` 的 always 升级路径、通知的 `provisional` / `ephemeral`、ATT 的 `restricted`，都需要逐项测试。\n- 独立包此前没有测试目录，新增测试与依赖会改变其仓库结构。\n- 未执行历史召回（本机未注入 recall CLI 路径）；本计划仅基于当前代码核验，没有依赖历史线索。\n- 示例二进制的符号检查依赖构建环境，若工具不可用则退化为依赖图检查并在交付说明中标注。",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/stpermission-split-targets",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "5203b070-c27e-4b3a-972c-f210813b2c2e",
+      "planId": "stpermission-split-targets",
+      "section": "validation",
+      "text": "- 分别在 `STBaseProject`、`STContacts`、`STLocation`、`STMedia` 和 5 个新包目录执行 `swift build`，确认依赖图与平台声明无冲突。\n- 执行 `swift test`：删除 wrapper 测试后的 `STBaseProject` 只需保证 `STCoreTests` 通过；每个新增/修改的独立包都要有适配器状态映射与 `requiredInfoPlistKeys` 测试并通过。\n- 全 workspace 搜索旧 wrapper 类型名（`STCameraPermission`、`STMicrophonePermission`、`STContactsPermission`、`STLocationPermission`、`STNotificationPermission`、`STPhotoLibraryPermission`、`STTrackingPermission`），确认除新包内同名适配器外无残留引用。\n- 用一个只依赖 `STCamera` 的示例构建产物，检查最终二进制不包含 `CNContactStore`、`CLLocationManager`、`ATTrackingManager`、`PHPhotoLibrary` 等未使用权限符号，验证按需引入目标达成。\n- 核对每个适配器的 `requiredInfoPlistKeys` 与真实 API 调用一致，尤其通知权限必须返回空数组。",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/stpermission-split-targets",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "70a1014f-9559-4eee-90ac-e0d60c93bbe5",
+      "planId": "stpermission-split-targets",
+      "section": "architecture_analysis",
+      "text": "# 架构分析 — stpermission-split-targets\n\n## 涉及文件\n- `/Users/song/Desktop/iOS/STBaseProject/Package.swift` — 定义 `STCore` 与 umbrella `STBaseProject`；`STBaseProject` 用 `path: \"Sources\"` 且仅 `exclude: [\"STCore\"]`，因此 `STPermission` 全目录被编进 umbrella。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STExports.swift` — `@_exported import STCore`，宿主 `import STBaseProject` 会隐式看到 STCore 的权限协议与类型。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STCore/STPermission.swift` — 定义 `STPermissionKind`、`STPermissionStatus`、`STPermission` 协议与 `STPermissionInfoPlist`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STCore/STPermissionCenter.swift` — 权限注册中心；`request` 前调用 `STPermissionInfoPlist.isDeclared` 校验用途描述。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STCore/STPermissionError.swift` — 权限错误模型。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STPermission/STAVCapturePermission.swift` — 相机/麦克风 wrapper；一个文件承载两个权限类型，底层调用 `AVCaptureDevice`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STPermission/STContactsPermission.swift` — 通讯录 wrapper，底层调用 `CNContactStore`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STPermission/STLocationPermission.swift` — 定位 wrapper，底层调用 `CLLocationManager`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STPermission/STNotificationPermission.swift` — 通知 wrapper，底层调用 `UNUserNotificationCenter`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STPermission/STPhotoLibraryPermission.swift` — 相册读写 wrapper，底层调用 `PHPhotoLibrary`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STPermission/STTrackingPermission.swift` — ATT wrapper，底层调用 `ATTrackingManager`。\n- `/Users/song/Desktop/iOS/STBaseProject/Tests/STBaseProjectTests/STPermissionTests.swift` — 具体 wrapper 的 kind / 状态映射测试，依赖 umbrella。\n- `/Users/song/Desktop/iOS/STBaseProject/Tests/STCoreTests/STPermissionTests.swift` — Core 协议、错误与 Center 测试，依赖 `STCore`。\n- `/Users/song/Desktop/iOS/STContacts/Package.swift`、`/Users/song/Desktop/iOS/STLocation/Package.swift`、`/Users/song/Desktop/iOS/STMedia/Package.swift` — 现有独立权限包形态：package/product/target 同名；`STContacts`/`STLocation` 零依赖，`STMedia` 依赖 `STBaseProject`。\n\n## 调用链\n```\n调用方 import STBaseProject\n  → STPermissionCenter.shared.register(STCameraPermission())  // 具体 wrapper 当前来自 umbrella\n  → STPermissionCenter.request(.camera)\n      → STPermissionInfoPlist.isDeclared(\"NSCameraUsageDescription\")  // 缺失则抛 STPermissionError.missingUsageDescription\n      → STCameraPermission.request()\n          → STAVCapture.request(for: .video)\n              → AVCaptureDevice.requestAccess(for: .video)\n```\n\n```\n调用方 import STBaseProject\n  → STPhotoLibraryPermission(accessLevel: .addOnly).request()  // 绕过 Center 时不走 plist 预检\n      → PHPhotoLibrary.requestAuthorization(for: .addOnly)\n```\n\n## 修改影响面\n- 修改 `Package.swift` 中 `STBaseProject` target 的 `path` / `exclude` 或将 `STPermission` 源码移出 `Sources`：umbrella 不再编译具体 wrapper；`Tests/STBaseProjectTests/STPermissionTests.swift` 中所有 `@testable import STBaseProject` 的具体类型测试必须改 import 或迁移到新 target。\n- 新增依赖 `STCore` 的细粒度 target：需把 6 个 wrapper 文件按权限类型分配；`STAVCapturePermission.swift` 同时定义 `STCameraPermission` 与 `STMicrophonePermission`，若摄像头/麦克风拆成不同 target，必须拆文件。\n- 修改 `Sources/STCore/STPermission.swift` 的 `STPermissionKind`：`STPermissionCenter` 的注册键、`Tests/STCoreTests/STPermissionTests.swift` 的断言都会受影响。\n- 若选择复用现有独立包 `STContacts` / `STLocation` / `STMedia`：`STContactPermissionStatus`、`STLocationError` 等状态模型与 `STPermissionStatus` / `STPermissionError` 不一致，`STPermissionCenter` 的协议契约需要适配层或重新定义，影响面从“拆包”扩大到“统一权限状态模型”。\n- `STMedia` 包依赖 `STBaseProject` 但不直接引用 `STPermission` wrapper；umbrella 移除 wrapper 后需重新编译验证其可见符号未受影响。\n\n## 潜在风险（若有）\n- 新 target 若命名为 `STContacts` / `STLocation` / `STMedia`，会与现有三个独立 package 的 product 同名，SwiftPM 依赖图中易混淆（代码证据：三个 sibling `Package.swift`）。\n- `Sources/STExports.swift` 的 `@_exported import STCore` 会让 umbrella 继续暴露 STCore 权限协议；若目标是“宿主完全不感知权限 API”，是否保留该 re-export 需要单独决定（待确认）。\n- `STAVCapturePermission.swift` 单文件包含两个权限类型，拆分粒度会影响文件组织与测试归属。\n",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/stpermission-split-targets",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    },
+    {
+      "id": "922bf4fb-40c4-44ea-9e01-1dcca1c078a2",
+      "planId": "stpermission-split-targets",
+      "section": "full",
+      "text": "Title: Plan: 将 STPermission 拆分为按需引入的独立权限包\nGoal: 把 `STBaseProject` 中集中封装的具体权限 wrapper 拆出，复用已有独立权限包并为剩余权限新建独立包，使宿主 App 只依赖实际需要的权限模块，不再因引入 umbrella 而被动带入全部权限 API。\nApproach: 1. 从 `STBaseProject` 删除 `Sources/STPermission` 整个目录，并删除 `Tests/STBaseProjectTests/STPermissionTests.swift`；`STBaseProject` umbrella 不再包含任何具体权限 wrapper，`Package.swift` 的 target 路径与 `exclude: [\"STCore\"]` 保持不变。\n2. 修改现有独立包 `STContacts`、`STLocation`、`STMedia`：平台升到 iOS 16，依赖 `STBaseProject` 的 `STCore` product，并在各自包内新增遵循 `STPermission` 的薄适配器，复用现有服务/管理器实现，映射各自状态枚举到 `STPermissionStatus`，声明对应的 `requiredInfoPlistKeys`。\n3. `STMedia` 只保留相册写入权限适配（`NSPhotoLibraryAddUsageDescription`），不扩展读取能力。\n4. 在 `/Users/song/Desktop/iOS/` 下新建 5 个独立包，每包单 target、依赖 `STCore` 并提供 `STPermission` 适配器：`STCamera`（`NSCameraUsageDescription`）、`STMicrophone`（`NSMicrophoneUsageDescription`）、`STNotification`（无需 plist key）、`STTracking`（`NSUserTrackingUsageDescription`）、`STPhotoLibrary`（仅读取，`NSPhotoLibraryUsageDescription`）。\n5. 把原先 umbrella 中的 wrapper 测试迁移/重写为各独立包内的测试；`Tests/STCoreTests/STPermissionTests.swift` 保持不动。\nDecisions: - 复用已有 `STContacts` / `STLocation` / `STMedia` 而非重新实现：复用现有业务逻辑，但需要在这些包内加 `STCore` 依赖与状态映射。\n- 适配器放在各独立包内而非 umbrella：宿主只依赖需要的权限包即可通过 `STPermissionCenter` 注册；代价是修改三个现有包。\n- 剩余权限建 5 个独立包而非合并或扩展 `STMedia`：与现有“包名=product=target”形态一致，依赖边界清晰；代价是包数量增加。\n- 彻底删除 umbrella 中的旧 wrapper：避免兼容别名把全部权限包重新聚回 umbrella；代价是这是破坏性 API 变更，调用方需改 import。\n- 旧包升到 iOS 16 而非降低 `STCore`：改动最小且不动 `STCore` 并发实现；代价是 `STContacts` / `STLocation` 放弃 iOS 13 支持。\nArchitecture analysis: # 架构分析 — stpermission-split-targets\n\n## 涉及文件\n- `/Users/song/Desktop/iOS/STBaseProject/Package.swift` — 定义 `STCore` 与 umbrella `STBaseProject`；`STBaseProject` 用 `path: \"Sources\"` 且仅 `exclude: [\"STCore\"]`，因此 `STPermission` 全目录被编进 umbrella。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STExports.swift` — `@_exported import STCore`，宿主 `import STBaseProject` 会隐式看到 STCore 的权限协议与类型。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STCore/STPermission.swift` — 定义 `STPermissionKind`、`STPermissionStatus`、`STPermission` 协议与 `STPermissionInfoPlist`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STCore/STPermissionCenter.swift` — 权限注册中心；`request` 前调用 `STPermissionInfoPlist.isDeclared` 校验用途描述。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STCore/STPermissionError.swift` — 权限错误模型。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STPermission/STAVCapturePermission.swift` — 相机/麦克风 wrapper；一个文件承载两个权限类型，底层调用 `AVCaptureDevice`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STPermission/STContactsPermission.swift` — 通讯录 wrapper，底层调用 `CNContactStore`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STPermission/STLocationPermission.swift` — 定位 wrapper，底层调用 `CLLocationManager`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STPermission/STNotificationPermission.swift` — 通知 wrapper，底层调用 `UNUserNotificationCenter`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STPermission/STPhotoLibraryPermission.swift` — 相册读写 wrapper，底层调用 `PHPhotoLibrary`。\n- `/Users/song/Desktop/iOS/STBaseProject/Sources/STPermission/STTrackingPermission.swift` — ATT wrapper，底层调用 `ATTrackingManager`。\n- `/Users/song/Desktop/iOS/STBaseProject/Tests/STBaseProjectTests/STPermissionTests.swift` — 具体 wrapper 的 kind / 状态映射测试，依赖 umbrella。\n- `/Users/song/Desktop/iOS/STBaseProject/Tests/STCoreTests/STPermissionTests.swift` — Core 协议、错误与 Center 测试，依赖 `STCore`。\n- `/Users/song/Desktop/iOS/STContacts/Package.swift`、`/Users/song/Desktop/iOS/STLocation/Package.swift`、`/Users/song/Desktop/iOS/STMedia/Package.swift` — 现有独立权限包形态：package/product/target 同名；`STContacts`/`STLocation` 零依赖，`STMedia` 依赖 `STBaseProject`。\n\n## 调用链\n```\n调用方 import STBaseProject\n  → STPermissionCenter.shared.register(STCameraPermission())  // 具体 wrapper 当前来自 umbrella\n  → STPermissionCenter.request(.camera)\n      → STPermissionInfoPlist.isDeclared(\"NSCameraUsageDescription\")  // 缺失则抛 STPermissionError.missingUsageDescription\n      → STCameraPermission.request()\n          → STAVCapture.request(for: .video)\n              → AVCaptureDevice.requestAccess(for: .video)\n```\n\n```\n调用方 import STBaseProject\n  → STPhotoLibraryPermission(accessLevel: .addOnly).request()  // 绕过 Center 时不走 plist 预检\n      → PHPhotoLibrary.requestAuthorization(for: .addOnly)\n```\n\n## 修改影响面\n- 修改 `Package.swift` 中 `STBaseProject` target 的 `path` / `exclude` 或将 `STPermission` 源码移出 `Sources`：umbrella 不再编译具体 wrapper；`Tests/STBaseProjectTests/STPermissionTests.swift` 中所有 `@testable import STBaseProject` 的具体类型测试必须改 import 或迁移到新 target。\n- 新增依赖 `STCore` 的细粒度 target：需把 6 个 wrapper 文件按权限类型分配；`STAVCapturePermission.swift` 同时定义 `STCameraPermission` 与 `STMicrophonePermission`，若摄像头/麦克风拆成不同 target，必须拆文件。\n- 修改 `Sources/STCore/STPermission.swift` 的 `STPermissionKind`：`STPermissionCenter` 的注册键、`Tests/STCoreTests/STPermissionTests.swift` 的断言都会受影响。\n- 若选择复用现有独立包 `STContacts` / `STLocation` / `STMedia`：`STContactPermissionStatus`、`STLocationError` 等状态模型与 `STPermissionStatus` / `STPermissionError` 不一致，`STPermissionCenter` 的协议契约需要适配层或重新定义，影响面从“拆包”扩大到“统一权限状态模型”。\n- `STMedia` 包依赖 `STBaseProject` 但不直接引用 `STPermission` wrapper；umbrella 移除 wrapper 后需重新编译验证其可见符号未受影响。\n\n## 潜在风险（若有）\n- 新 target 若命名为 `STContacts` / `STLocation` / `STMedia`，会与现有三个独立 package 的 product 同名，SwiftPM 依赖图中易混淆（代码证据：三个 sibling `Package.swift`）。\n- `Sources/STExports.swift` 的 `@_exported import STCore` 会让 umbrella 继续暴露 STCore 权限协议；若目标是“宿主完全不感知权限 API”，是否保留该 re-export 需要单独决定（待确认）。\n- `STAVCapturePermission.swift` 单文件包含两个权限类型，拆分粒度会影响文件组织与测试归属。\n\n\n\n\n",
+      "embedding": [],
+      "sourcePath": "/Users/song/Desktop/iOS/STBaseProject/STBaseProject/.plan-reviews/stpermission-split-targets",
+      "trustLevel": "untrusted-history",
+      "promptInjectionSuspected": false,
+      "promptInjectionSignals": []
+    }
+  ],
+  "syncState": {
+    "localauthentication-package": {
+      "planMtime": 1797591097854.2273,
+      "reviewMtime": 1797591097854.2273,
+      "lastSyncedAt": "2026-12-19T02:37:16.643Z"
+    },
+    "stpermission-split-targets": {
+      "planMtime": 1797589766228.5142,
+      "reviewMtime": 1797589766228.5142,
+      "lastSyncedAt": "2026-12-19T02:37:16.643Z"
+    }
+  },
   "mergedKnowledge": []
 }

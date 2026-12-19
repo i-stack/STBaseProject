@@ -92,6 +92,11 @@ extension STHTTPError: STErrorConvertible {
             // 5xx 视为服务端瞬时故障，可重试；4xx 为请求侧问题，重试无意义。
             isRetryable = statusCode >= 500
             metadata["statusCode"] = "\(statusCode)"
+        case .business(let businessCode, let message):
+            code = businessCode
+            // 业务失败不得静默重试；是否有意义的重试由业务侧决定。
+            isRetryable = false
+            metadata["message"] = message
         case .timeout:
             code = 5
             isRetryable = true
@@ -168,25 +173,6 @@ extension STWebSocketError: STErrorConvertible {
             message: message,
             underlying: underlying ?? self,
             isRetryable: isRetryable
-        )
-    }
-}
-
-// MARK: - 媒体模块
-
-extension STImageError: STErrorConvertible {
-
-    public var stError: STError {
-        let code: Int
-        switch self {
-        case .invalidData:                  code = 0
-        case .photoLibraryPermissionDenied: code = 1
-        }
-        return STError(
-            domain: .mediaImage,
-            code: code,
-            message: errorDescription ?? "",
-            underlying: self
         )
     }
 }

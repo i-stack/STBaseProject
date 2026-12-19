@@ -1,0 +1,5 @@
+{
+  "swiftPM": {
+    "triple": "arm64-apple-ios16.0-simulator"
+  }
+}

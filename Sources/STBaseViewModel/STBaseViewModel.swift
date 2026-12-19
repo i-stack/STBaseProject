@@ -457,6 +457,8 @@ open class STBaseViewModel: NSObject {
                 return STBaseError.networkError(networkError.localizedDescription)
             case .serverError(let code):
                 return STBaseError.networkError("服务器错误: \(code)")
+            case .business(let code, let message):
+                return STBaseError.businessError(code: code, message: message)
             case .invalidURL:
                 return STBaseError.dataError("无效的 URL")
             case .noData:
